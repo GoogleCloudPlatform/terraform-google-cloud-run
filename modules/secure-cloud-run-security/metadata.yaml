@@ -122,6 +122,10 @@ spec:
               group_cloud_run_user                    = optional(string, null)
             })
         defaultValue: {}
+      - name: enable_org_policies
+        description: if the Serverless related Organization Policies should be enable. Set to `false` if your governance process restricts who can set the Organization policies in your Organization. You will need to enable them.
+        varType: bool
+        defaultValue: true
     outputs:
       - name: key_self_link
         description: Key self link.
@@ -133,13 +137,13 @@ spec:
     roles:
       - level: Project
         roles:
-          - roles/iam.serviceAccountUser
-          - roles/serviceusage.serviceUsageViewer
-          - roles/cloudkms.admin
           - roles/resourcemanager.projectIamAdmin
           - roles/run.admin
           - roles/iam.serviceAccountAdmin
           - roles/artifactregistry.admin
+          - roles/iam.serviceAccountUser
+          - roles/serviceusage.serviceUsageViewer
+          - roles/cloudkms.admin
     services:
       - accesscontextmanager.googleapis.com
       - cloudbilling.googleapis.com
