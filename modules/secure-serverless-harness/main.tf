@@ -109,14 +109,16 @@ data "google_project" "existing_security_project" {
 
 module "serverless_project" {
   source   = "../service-project-factory"
-  for_each = { for k, v in var.serverless_projects_config : k => v if v.create }
+  for_each = { for k, v in var.serverless_projects_config : k => v }
 
   billing_account               = var.billing_account
   base_serverless_api           = var.base_serverless_api
   org_id                        = var.org_id
   activate_apis                 = concat(local.serverless_apis, try(var.serverless_project_extra_apis[each.value.project_name], []))
   folder_name                   = local.effective_serverless_folder_id
+  create_project                = each.value.create
   project_name                  = each.value.project_name
+  project_id                    = each.value.project_id
   service_account_project_roles = try(var.service_account_project_roles[each.value.project_name], [])
   project_deletion_policy       = var.project_deletion_policy
 
@@ -139,7 +141,7 @@ resource "google_artifact_registry_repository" "repo" {
   ]
 }
 
-resource "google_artifact_registry_repository_iam_member" "member" {
+resource "google_artifact_registry_repository_iam_member" "member" { // TODO add version when the project is provided
   for_each = var.base_serverless_api == "run.googleapis.com" ? module.serverless_project : {}
 
   project    = local.effective_security_project_id
