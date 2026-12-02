@@ -73,6 +73,17 @@ module "secure_cloud_run" {
 }
 ```
 
+**Note:** If your organization has restrictions on who can manage Organization policies, ask for the following organization policies to be added and set variable `enable_org_policies` to `false`:
+
+* Allow Ingress only from internal and Cloud Load Balancing.
+  * constraint: "constraints/run.allowedIngress"
+  * type: "list"
+  * allowed value: ["is:internal-and-cloud-load-balancing"]
+* Allow VPC Egress to Private Ranges Only.
+  * constraint: "constraints/run.allowedVPCEgress"
+  * type: "list"
+  * allowed value: ["private-ranges-only"]
+
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Inputs
 
@@ -88,6 +99,7 @@ module "secure_cloud_run" {
 | connector\_name | The name for the connector to be created. | `string` | `"serverless-vpc-connector"` | no |
 | create\_cloud\_armor\_policies | When `true`, the terraform will create the Cloud Armor policies. When `false`, the user must provide their own Cloud Armor name in `cloud_armor_policies_name`. | `bool` | `true` | no |
 | create\_subnet | The subnet will be created with the subnet\_name variable if true. When false, it will use the subnet\_name for the subnet. | `bool` | `true` | no |
+| enable\_org\_policies | if the Serverless related Organization Policies should be enable. Set to `false` if your governance process restricts who can set the Organization policies in your Organization. You will need to enable them. | `bool` | `true` | no |
 | enable\_prometheus\_sidecar | Enable Prometheus sidecar in Cloud Run instance. | `bool` | `false` | no |
 | env\_vars | Environment variables (cleartext) | <pre>list(object({<br>    value = string<br>    name  = string<br>  }))</pre> | `[]` | no |
 | folder\_id | The folder ID to apply the policy to. | `string` | `""` | no |
