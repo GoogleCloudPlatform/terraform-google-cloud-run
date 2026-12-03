@@ -51,7 +51,7 @@ resource "google_folder" "fld_serverless" {
 
 module "network_project" {
   source  = "terraform-google-modules/project-factory/google"
-  version = "~> 18.0"
+  version = "~> 18.4"
   count   = var.use_shared_vpc ? 1 : 0
 
   random_project_id = "true"
@@ -69,7 +69,7 @@ module "network_project" {
 
 module "security_project" {
   source  = "terraform-google-modules/project-factory/google"
-  version = "~> 18.0"
+  version = "~> 18.4"
 
   random_project_id = "true"
   activate_apis     = local.kms_apis
@@ -129,7 +129,7 @@ resource "google_artifact_registry_repository_iam_member" "member" {
 
 module "artifact_registry_kms" {
   source  = "terraform-google-modules/kms/google"
-  version = "~> 4.0"
+  version = "~> 4.2"
 
   project_id           = module.security_project.project_id
   location             = var.location

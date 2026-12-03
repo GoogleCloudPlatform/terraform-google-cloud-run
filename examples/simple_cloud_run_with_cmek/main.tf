@@ -29,7 +29,7 @@ module "service_account" {
 
 module "kms" {
   source  = "terraform-google-modules/kms/google"
-  version = "~> 4.0"
+  version = "~> 4.2"
 
   project_id         = var.project_id
   location           = "us-central1"

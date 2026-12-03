@@ -25,7 +25,8 @@ resource "random_integer" "ip_random_1" {
 
 
 module "secure_cloud_run" {
-  source                = "../../../examples/secure_cloud_run"
+  source = "../../../examples/secure_cloud_run"
+
   shared_vpc_name       = data.terraform_remote_state.sfb-network-prod.outputs.restricted_network_name
   vpc_project_id        = data.terraform_remote_state.sfb-network-prod.outputs.restricted_host_project_id
   cloud_run_sa          = module.serverless_project.service_account_email
