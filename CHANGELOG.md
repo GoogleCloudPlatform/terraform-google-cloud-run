@@ -7,6 +7,13 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.35.1](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.35.0...v0.35.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* add moved block for serverless_connector ([#512](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/512)) ([2840607](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/284060775839df68c1db403790b3422fe5ab2123))
+
 ## [0.35.0](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.34.2...v0.35.0) (2026-12-04)
 
 
