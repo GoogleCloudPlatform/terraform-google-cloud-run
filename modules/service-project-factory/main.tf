@@ -26,6 +26,7 @@ module "serverless_project" {
   folder_id                   = var.folder_name
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
+  auto_create_network         = var.auto_create_network
 
 
   svpc_host_project_id = var.network_project_id

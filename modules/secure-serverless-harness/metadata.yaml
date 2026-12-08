@@ -243,6 +243,10 @@ spec:
         description: Prevent Terraform from destroying or recreating the folder.
         varType: string
         defaultValue: true
+      - name: auto_create_network
+        description: Create the default network for projects created by the harness.
+        varType: bool
+        defaultValue: false
     outputs:
       - name: access_context_manager_policy_id
         description: Access Context Manager ID.
