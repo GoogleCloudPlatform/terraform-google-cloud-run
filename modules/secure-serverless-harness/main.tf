@@ -63,6 +63,7 @@ module "network_project" {
 
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
+  auto_create_network         = var.auto_create_network
 
   enable_shared_vpc_host_project = true
 }
@@ -80,6 +81,7 @@ module "security_project" {
 
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
+  auto_create_network         = var.auto_create_network
 }
 
 module "serverless_project" {
@@ -97,6 +99,7 @@ module "serverless_project" {
   project_deletion_policy       = var.project_deletion_policy
 
   disable_services_on_destroy = var.disable_services_on_destroy
+  auto_create_network         = var.auto_create_network
 }
 
 
