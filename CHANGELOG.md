@@ -7,6 +7,13 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.35.1...v0.36.0) (2026-12-08)
+
+
+### Features
+
+* **secure-serverless-harness:** expose auto_create_network variable ([#514](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/514)) ([bf90f53](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/bf90f53c4603e495868893ba7a20a9ca0b3eaf37))
+
 ## [0.35.1](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.35.0...v0.35.1) (2026-12-07)
 
 

@@ -24,7 +24,7 @@ spec:
     source:
       repo: https://github.com/GoogleCloudPlatform/terraform-google-cloud-run.git
       sourceType: git
-    version: 0.35.1
+    version: 0.36.0
     actuationTool:
       flavor: Terraform
       version: ">= 1.3"
