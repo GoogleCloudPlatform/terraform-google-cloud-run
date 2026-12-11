@@ -20,6 +20,10 @@ locals {
   organization = var.policy_for == "organization" ? var.organization_id : ""
 }
 
+moved {
+  from = module.cloudrun_allowed_ingress
+  to   = module.cloudrun_allowed_ingress[0]
+}
 module "cloudrun_allowed_ingress" {
   source  = "terraform-google-modules/org-policy/google"
   version = "~> 7.2"
@@ -35,6 +39,10 @@ module "cloudrun_allowed_ingress" {
   allow_list_length = 1
 }
 
+moved {
+  from = module.cloudrun_allowed_vpc_egress
+  to   = module.cloudrun_allowed_vpc_egress[0]
+}
 module "cloudrun_allowed_vpc_egress" {
   source  = "terraform-google-modules/org-policy/google"
   version = "~> 7.2"

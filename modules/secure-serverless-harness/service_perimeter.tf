@@ -34,6 +34,10 @@ locals {
   )
 }
 
+moved {
+  from = random_string.random_access_level_suffix
+  to   = random_string.random_access_level_suffix[0]
+}
 resource "random_string" "random_access_level_suffix" {
   count = var.create_vpc_service_controls ? 1 : 0
 
@@ -55,6 +59,11 @@ resource "google_access_context_manager_access_policy" "access_policy" {
   title  = "default policy"
 }
 
+moved {
+  from = module.access_level_members
+  to   = module.access_level_members[0]
+}
+
 module "access_level_members" {
   source  = "terraform-google-modules/vpc-service-controls/google//modules/access_level"
   version = "~> 8.0"
@@ -67,6 +76,10 @@ module "access_level_members" {
   members     = local.access_level_members
 }
 
+moved {
+  from = module.regular_service_perimeter
+  to   = module.regular_service_perimeter[0]
+}
 module "regular_service_perimeter" {
   source  = "terraform-google-modules/vpc-service-controls/google//modules/regular_service_perimeter"
   version = "~> 8.0"
@@ -219,6 +232,10 @@ resource "google_access_context_manager_service_perimeter_resource" "service_per
   ]
 }
 
+moved {
+  from = google_access_context_manager_service_perimeter_resource.service_perimeter_security_resource
+  to   = google_access_context_manager_service_perimeter_resource.service_perimeter_security_resource[0]
+}
 resource "google_access_context_manager_service_perimeter_resource" "service_perimeter_security_resource" {
   count = var.create_vpc_service_controls ? 1 : 0
 
@@ -245,6 +262,10 @@ resource "google_access_context_manager_service_perimeter_resource" "service_per
   ]
 }
 
+moved {
+  from = time_sleep.wait_vpc_sc_propagation
+  to   = time_sleep.wait_vpc_sc_propagation[0]
+}
 resource "time_sleep" "wait_vpc_sc_propagation" {
   count = var.create_vpc_service_controls ? 1 : 0
 

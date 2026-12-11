@@ -54,6 +54,10 @@ locals {
 
 }
 
+moved {
+  from = google_folder.fld_serverless
+  to   = google_folder.fld_serverless[0]
+}
 resource "google_folder" "fld_serverless" {
   count = var.serverless_folder_config.create ? 1 : 0
 
@@ -82,7 +86,8 @@ module "network_project" {
 
 # Fetch the network project number if we are not creating it, but we are using Shared VPC
 data "google_project" "existing_network_project" {
-  count      = !var.network_project_config.create_project && var.network_project_config.use_shared_vpc ? 1 : 0
+  count = !var.network_project_config.create_project && var.network_project_config.use_shared_vpc ? 1 : 0
+
   project_id = var.network_project_config.project_id
 }
 
