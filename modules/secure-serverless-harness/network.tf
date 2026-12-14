@@ -28,7 +28,7 @@ locals {
 
 module "network" {
   source   = "terraform-google-modules/network/google"
-  version  = "~> 18.0"
+  version  = "~> 18.3"
   for_each = local.network_projects
 
   project_id                             = each.value

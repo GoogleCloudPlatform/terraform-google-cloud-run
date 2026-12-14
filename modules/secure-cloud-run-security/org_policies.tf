@@ -26,8 +26,9 @@ moved {
 }
 module "cloudrun_allowed_ingress" {
   source  = "terraform-google-modules/org-policy/google"
-  version = "~> 7.2"
+  version = "~> 7.4"
   count   = var.enable_org_policies ? 1 : 0
+
 
   policy_for        = var.policy_for
   project_id        = local.project
@@ -45,7 +46,7 @@ moved {
 }
 module "cloudrun_allowed_vpc_egress" {
   source  = "terraform-google-modules/org-policy/google"
-  version = "~> 7.2"
+  version = "~> 7.4"
   count   = var.enable_org_policies ? 1 : 0
 
   policy_for        = var.policy_for

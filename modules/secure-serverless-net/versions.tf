@@ -20,19 +20,19 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 6, < 8"
+      version = ">= 6, < 9"
     }
     google-beta = {
       source  = "hashicorp/google-beta"
-      version = ">= 6, < 8"
+      version = ">= 6, < 9"
     }
   }
 
   provider_meta "google" {
-    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-serverless-net/v0.34.2"
+    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-serverless-net/v0.36.0"
   }
 
   provider_meta "google-beta" {
-    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-serverless-net/v0.34.2"
+    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-serverless-net/v0.36.0"
   }
 }

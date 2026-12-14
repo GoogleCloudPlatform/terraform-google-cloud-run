@@ -28,7 +28,7 @@ data "google_project" "existing_project" {
 
 module "serverless_project" {
   source  = "terraform-google-modules/project-factory/google"
-  version = "~> 18.0"
+  version = "~> 18.4"
   count   = var.create_project ? 1 : 0
 
   random_project_id           = "true"
@@ -39,6 +39,7 @@ module "serverless_project" {
   folder_id                   = var.folder_name
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
+  auto_create_network         = var.auto_create_network
 
 
   svpc_host_project_id = var.network_project_id

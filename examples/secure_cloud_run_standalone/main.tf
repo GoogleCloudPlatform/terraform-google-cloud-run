@@ -43,6 +43,7 @@ module "secure_harness" {
     }
   }
 
+
   org_id                                      = var.org_id
   parent_folder_id                            = var.parent_folder_id
   serverless_folder_suffix                    = random_id.random_folder_suffix.hex

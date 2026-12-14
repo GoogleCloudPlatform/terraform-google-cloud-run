@@ -66,7 +66,7 @@ moved {
 
 module "access_level_members" {
   source  = "terraform-google-modules/vpc-service-controls/google//modules/access_level"
-  version = "~> 8.0"
+  version = "~> 8.2"
 
   count = var.create_vpc_service_controls ? 1 : 0
 
@@ -82,7 +82,7 @@ moved {
 }
 module "regular_service_perimeter" {
   source  = "terraform-google-modules/vpc-service-controls/google//modules/regular_service_perimeter"
-  version = "~> 8.0"
+  version = "~> 8.2"
 
   count = var.create_vpc_service_controls ? 1 : 0
 

@@ -84,3 +84,9 @@ variable "project_deletion_policy" {
   type        = string
   default     = "PREVENT"
 }
+
+variable "auto_create_network" {
+  description = "Create the default network."
+  type        = bool
+  default     = false
+}

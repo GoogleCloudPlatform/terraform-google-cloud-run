@@ -68,7 +68,7 @@ resource "google_folder" "fld_serverless" {
 
 module "network_project" {
   source  = "terraform-google-modules/project-factory/google"
-  version = "~> 18.0"
+  version = "~> 18.4"
   count   = var.network_project_config.use_shared_vpc && var.network_project_config.create_project ? 1 : 0
 
   random_project_id = "true"
@@ -80,6 +80,7 @@ module "network_project" {
 
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
+  auto_create_network         = var.auto_create_network
 
   enable_shared_vpc_host_project = true
 }
@@ -93,7 +94,7 @@ data "google_project" "existing_network_project" {
 
 module "security_project" {
   source  = "terraform-google-modules/project-factory/google"
-  version = "~> 18.0"
+  version = "~> 18.4"
   count   = var.security_project_config.create ? 1 : 0
 
   random_project_id = "true"
@@ -105,6 +106,7 @@ module "security_project" {
 
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
+  auto_create_network         = var.auto_create_network
 }
 
 data "google_project" "existing_security_project" {
@@ -128,6 +130,7 @@ module "serverless_project" {
   project_deletion_policy       = var.project_deletion_policy
 
   disable_services_on_destroy = var.disable_services_on_destroy
+  auto_create_network         = var.auto_create_network
 }
 
 
@@ -162,7 +165,7 @@ resource "google_artifact_registry_repository_iam_member" "member" { // TODO add
 
 module "artifact_registry_kms" {
   source  = "terraform-google-modules/kms/google"
-  version = "~> 4.0"
+  version = "~> 4.2"
 
   project_id           = local.effective_security_project_id
   location             = var.location

@@ -16,7 +16,7 @@
 
 module "private_service_connect" {
   source   = "terraform-google-modules/network/google//modules/private-service-connect"
-  version  = "~> 18.0"
+  version  = "~> 18.3"
   for_each = module.network
 
   project_id                 = each.value.project_id
