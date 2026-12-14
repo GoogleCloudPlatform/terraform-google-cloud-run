@@ -454,9 +454,154 @@ module "cloudrun_allowed_vpc_egress" {
 
 Repeat the steps for `nonproduction` and `development`
 
-## 5-app-infra deployment
+## Deploy Secure Cloud Run in 5-app-infra
 
-### Deploy Secure Cloud Run in 5-app-infra
+### Create a new module
+
+Create a new folder under `bu1-example-app/modules` named `secure_cloud_run`.
+
+Create the following files inside the folder: `main.tf`, `variables.tf`, and `outputs.tf`
+
+Copy the content of the files from the following examples:
+
+#### main.tf
+```terraform
+module "secure_cloud_run" {
+  source  = "GoogleCloudPlatform/cloud-run/google//modules/secure-cloud-run"
+  version = "~> 0.37"
+  count   = var.enable_cloud_run ? 1 : 0
+
+  location                                = var.region
+  region                                  = var.region
+  serverless_project_id                   = var.serverless_project_id
+  vpc_project_id                          = var.serverless_network_project_id
+  kms_project_id                          = var.serverless_security_project_id
+  key_name                                = "key-secure-cloud-run"
+  keyring_name                            = "krg-secure-cloud-run"
+  service_name                            = "srv-secure-cloud-run"
+  image                                   = "${var.region}-docker.pkg.dev/${var.serverless_security_project_id}/${var.serverless_artifact_registry_repository_name}/hello:latest"
+  cloud_run_sa                            = var.cloud_run_sa
+  connector_name                          = "con-secure-cloud-run"
+  subnet_name                             = var.serverless_service_subnet
+  create_subnet                           = false
+  shared_vpc_name                         = var.serverless_network_name
+  ip_cidr_range                           = "10.0.0.0/28"
+  enable_org_policies                     = false
+  prevent_destroy                         = false
+  artifact_registry_repository_location   = var.region
+  artifact_registry_repository_project_id = var.serverless_security_project_id
+  artifact_registry_repository_name       = var.serverless_artifact_registry_repository_name
+  env_vars = [
+    {
+      name  = "TEST",
+      value = "true"
+    }
+  ]
+
+  ssl_certificates = {
+    generate_certificates_for_domains = var.serverless_domains
+    ssl_certificates_self_links       = []
+  }
+}
+
+```
+
+#### variables.tf
+```terraform
+variable "enable_cloud_run" {
+  description = "if Cloud Run applications should be deployed."
+  type        = bool
+  default     = false
+}
+
+variable "serverless_project_id" {
+  description = "The GCP project ID where the serverless resources will be deployed."
+  type        = string
+  default     = ""
+}
+
+variable "serverless_network_project_id" {
+  description = "The GCP project ID where the shared VPC or network resources are hosted."
+  type        = string
+  default     = ""
+}
+
+variable "serverless_security_project_id" {
+  description = "The GCP Project ID of the project created to host KMS and Artifact Register for Serverless applications."
+  type        = string
+  default     = ""
+}
+
+variable "serverless_artifact_registry_repository_name" {
+  description = "The name of the Artifact Registry repository used for serverless container images."
+  type        = string
+  default     = ""
+}
+
+variable "cloud_run_sa" {
+  description = "The email address of the Service Account to be used by Cloud Run."
+  type        = string
+  default     = ""
+}
+
+variable "serverless_service_subnet" {
+  description = "The name of the subnet used for serverless VPC access."
+  type        = string
+  default     = ""
+}
+
+variable "serverless_network_name" {
+  description = "The name of the VPC network used for the serverless deployment."
+  type        = string
+  default     = ""
+}
+
+variable "serverless_domains" {
+  description = "A list of custom domains to map to the serverless application."
+  type        = list(string)
+  default     = []
+}
+
+```
+
+#### outputs.tf
+```terraform
+```
+
+### versions.tf
+
+terraform {
+  required_version = ">= 0.13"
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = ">= 3.61, < 9"
+    }
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = ">= 3.61, < 9"
+    }
+    null = {
+      source  = "hashicorp/null"
+      version = "~> 3.0"
+    }
+
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.1"
+    }
+  }
+
+  provider_meta "google" {
+    module_name = "blueprints/terraform/terraform-example-foundation:secure_cloud_run/v7.0.0"
+  }
+
+  provider_meta "google-beta" {
+    module_name = "blueprints/terraform/terraform-example-foundation:secure_cloud_run/v7.0.0"
+  }
+}
+
+### Call the module on the environments
 
 ```terraform
 ```
