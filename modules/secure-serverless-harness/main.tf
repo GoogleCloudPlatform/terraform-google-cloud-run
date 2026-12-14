@@ -66,14 +66,27 @@ resource "google_folder" "fld_serverless" {
   deletion_protection = var.folder_deletion_protection
 }
 
+resource "null_resource" "validate_network_project_config" {
+  lifecycle {
+    precondition {
+      condition     = !var.use_shared_vpc || !var.network_project_config.create_project || var.network_project_name != ""
+      error_message = "Network project: If 'use_shared_vpc' is true and 'network_project_config.create_project' is true, 'network_project_name' is required."
+    }
+
+    precondition {
+      condition     = !var.use_shared_vpc || var.network_project_config.create_project || var.network_project_config.project_id != ""
+      error_message = "Network project: If 'use_shared_vpc' is true and 'network_project_config.create_project' is false, 'network_project_config.project_id' is required."
+    }
+  }
+}
 module "network_project" {
   source  = "terraform-google-modules/project-factory/google"
   version = "~> 18.4"
-  count   = var.network_project_config.use_shared_vpc && var.network_project_config.create_project ? 1 : 0
+  count   = var.use_shared_vpc && var.network_project_config.create_project ? 1 : 0
 
   random_project_id = "true"
   activate_apis     = local.network_apis
-  name              = var.network_project_config.project_name
+  name              = var.network_project_name
   org_id            = var.org_id
   billing_account   = var.billing_account
   folder_id         = local.effective_serverless_folder_id
@@ -92,6 +105,15 @@ data "google_project" "existing_network_project" {
   project_id = var.network_project_config.project_id
 }
 
+resource "null_resource" "validate_security_project_name" {
+  lifecycle {
+    precondition {
+      condition     = !var.security_project_config.create || var.security_project_name != ""
+      error_message = "Security project: If 'security_project_config.create' is true, 'security_project_name' is required."
+    }
+  }
+}
+
 module "security_project" {
   source  = "terraform-google-modules/project-factory/google"
   version = "~> 18.4"
@@ -99,7 +121,7 @@ module "security_project" {
 
   random_project_id = "true"
   activate_apis     = local.kms_apis
-  name              = var.security_project_config.project_name
+  name              = var.security_project_name
   org_id            = var.org_id
   billing_account   = var.billing_account
   folder_id         = local.effective_serverless_folder_id
@@ -114,19 +136,33 @@ data "google_project" "existing_security_project" {
   project_id = var.security_project_config.project_id
 }
 
+resource "null_resource" "validate_serverless_projects" {
+  lifecycle {
+    precondition {
+      condition     = alltrue([for name in var.serverless_project_names : !try(var.serverless_projects_config[name].create, true) || name != ""])
+      error_message = "Serverless projects: If 'create' is true, the project name in 'serverless_project_names' cannot be empty."
+    }
+
+    precondition {
+      condition     = alltrue([for k, v in var.serverless_projects_config : contains(var.serverless_project_names, k)])
+      error_message = "Serverless projects: All keys in 'serverless_projects_config' must exist in 'serverless_project_names'."
+    }
+  }
+}
+
 module "serverless_project" {
   source   = "../service-project-factory"
-  for_each = { for k, v in var.serverless_projects_config : k => v }
+  for_each = toset(var.serverless_project_names)
 
   billing_account               = var.billing_account
   base_serverless_api           = var.base_serverless_api
   org_id                        = var.org_id
-  activate_apis                 = concat(local.serverless_apis, try(var.serverless_project_extra_apis[each.value.project_name], []))
+  activate_apis                 = concat(local.serverless_apis, try(var.serverless_project_extra_apis[each.key], []))
   folder_name                   = local.effective_serverless_folder_id
-  create_project                = each.value.create
-  project_name                  = each.value.project_name
-  project_id                    = each.value.project_id
-  service_account_project_roles = try(var.service_account_project_roles[each.value.project_name], [])
+  create_project                = try(var.serverless_projects_config[each.key].create, true)
+  project_name                  = each.key
+  project_id                    = try(var.serverless_projects_config[each.key].project_id, "")
+  service_account_project_roles = try(var.service_account_project_roles[each.key], [])
   project_deletion_policy       = var.project_deletion_policy
 
   disable_services_on_destroy = var.disable_services_on_destroy

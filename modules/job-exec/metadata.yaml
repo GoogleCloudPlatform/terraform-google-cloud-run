@@ -294,7 +294,6 @@ spec:
               cpu    = optional(string)
               memory = optional(string)
             })
-        defaultValue: null
       - name: timeout
         description: Max allowed time duration the Task may be active before the system will actively try to mark it failed and kill associated containers.
         varType: string

@@ -29,20 +29,6 @@ variable "base_serverless_api" {
   }
 }
 
-variable "serverless_folder_config" {
-  description = "Configuration for the serverless folder. If 'create' is false, 'folder_id' must be provided."
-  type = object({
-    create    = optional(bool, true)
-    folder_id = optional(string, "")
-  })
-  default = {}
-
-  validation {
-    condition     = var.serverless_folder_config.create || var.serverless_folder_config.folder_id != ""
-    error_message = "For the Serverless Folder: If 'create' is false, an existing 'folder_id' MUST be provided."
-  }
-}
-
 variable "vpc_name" {
   description = "The name of the network."
   type        = string
@@ -53,49 +39,63 @@ variable "subnet_ip" {
   type        = string
 }
 
+variable "use_shared_vpc" {
+  description = "Defines if the network created will be a single or shared vpc."
+  type        = bool
+  default     = false
+}
+
+variable "network_project_name" {
+  description = "The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create_project' is true."
+  type        = string
+  default     = ""
+}
+
 variable "network_project_config" {
-  description = "Configuration for the network project. If 'use_shared_vpc' is true: 'project_name' is required when 'create_project' is true, and 'project_id' is required when 'create_project' is false. If 'use_shared_vpc' is false, neither is required."
+  description = "Configuration for the network project. If 'use_shared_vpc' is true and 'create_project' is false, 'project_id' is required. If 'use_shared_vpc' is false, nothing is required."
   type = object({
-    use_shared_vpc = optional(bool, false)
     create_project = optional(bool, true)
-    project_name   = optional(string, "")
     project_id     = optional(string, "")
   })
   default = {}
+}
 
-  validation {
-    condition     = !var.network_project_config.use_shared_vpc || (var.network_project_config.create_project ? var.network_project_config.project_name != "" : var.network_project_config.project_id != "")
-    error_message = "Network project: If 'use_shared_vpc' is true and 'create_project' is true, 'project_name' is required. If 'use_shared_vpc' is true and 'create_project' is false, 'project_id' is required."
-  }
+variable "security_project_name" {
+  description = "The name to give the security project. Required if 'security_project_config.create' is true."
+  type        = string
+  default     = ""
 }
 
 variable "security_project_config" {
   description = "Configuration for the security project. If 'create' is false, 'project_id' must be provided."
   type = object({
-    create       = optional(bool, true)
-    project_name = optional(string, "")
-    project_id   = optional(string, "")
+    create     = optional(bool, true)
+    project_id = optional(string, "")
   })
   default = {}
 
   validation {
-    condition     = var.security_project_config.create ? var.security_project_config.project_name != "" : var.security_project_config.project_id != ""
-    error_message = "Security project: If 'create' is true, 'project_name' is required. If 'create' is false, 'project_id' is required."
+    condition     = var.security_project_config.create || var.security_project_config.project_id != ""
+    error_message = "Security project: If 'create' is false, 'project_id' is required."
   }
 }
 
+variable "serverless_project_names" {
+  description = "The name to give the Cloud Serverless project."
+  type        = list(string)
+}
+
 variable "serverless_projects_config" {
-  description = "Map of configurations for the serverless projects. Keys are project names. If 'create' is false, 'project_id' must be provided."
+  description = "Map of configurations for the serverless projects. Keys must match names in 'serverless_project_names'. If 'create' is false, 'project_id' must be provided."
   type = map(object({
-    create       = optional(bool, true)
-    project_name = optional(string, "")
-    project_id   = optional(string, "")
+    create     = optional(bool, true)
+    project_id = optional(string, "")
   }))
   default = {}
 
   validation {
-    condition     = alltrue([for k, v in var.serverless_projects_config : v.create ? v.project_name != "" : v.project_id != ""])
-    error_message = "Serverless projects: If 'create' is true, 'project_name' is required. If 'create' is false, 'project_id' is required."
+    condition     = alltrue([for k, v in var.serverless_projects_config : v.create || v.project_id != ""])
+    error_message = "Serverless projects: If 'create' is false, 'project_id' is required."
   }
 }
 
@@ -120,6 +120,20 @@ variable "serverless_project_extra_apis" {
 variable "org_id" {
   description = "The organization ID."
   type        = string
+}
+
+variable "serverless_folder_config" {
+  description = "Configuration for the serverless folder. If 'create' is false, 'folder_id' must be provided."
+  type = object({
+    create    = optional(bool, true)
+    folder_id = optional(string, "")
+  })
+  default = {}
+
+  validation {
+    condition     = var.serverless_folder_config.create || var.serverless_folder_config.folder_id != ""
+    error_message = "For the Serverless Folder: If 'create' is false, an existing 'folder_id' MUST be provided."
+  }
 }
 
 variable "serverless_folder_suffix" {
