@@ -272,7 +272,7 @@ spec:
               source: github.com/terraform-google-modules/terraform-google-cloud-storage//modules/simple_bucket
               version: ">= 8.0"
             spec:
-              outputExpr: "{\"name\": \"gcs-bucket-vol\", \"mount_path\": \"/gcs-bucket-vol\"}"
+              outputExpr: "{\"name\": \"gcs-bucket-vol${__module_name__}\", \"mount_path\": \"/gcs-bucket-vol${__module_name__}\"}"
               inputPath: volume_mounts
           - source:
               source: github.com/GoogleCloudPlatform/terraform-google-document-ai
@@ -543,7 +543,7 @@ spec:
               source: github.com/terraform-google-modules/terraform-google-cloud-storage//modules/simple_bucket
               version: ">= 8.0"
             spec:
-              outputExpr: "{\"name\": \"gcs-bucket-vol\", \"gcs\": { \"bucket\": name}}"
+              outputExpr: "{\"name\": \"gcs-bucket-vol${__module_name__}\", \"gcs\": { \"bucket\": name}}"
           - source:
               source: github.com/GoogleCloudPlatform/terraform-google-cloud-filestore
               version: ">= 0.1.0"
