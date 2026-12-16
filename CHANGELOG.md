@@ -7,6 +7,33 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.35.1...v0.36.0) (2026-12-08)
+
+
+### Features
+
+* **secure-serverless-harness:** expose auto_create_network variable ([#514](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/514)) ([bf90f53](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/bf90f53c4603e495868893ba7a20a9ca0b3eaf37))
+
+## [0.35.1](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.35.0...v0.35.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* add moved block for serverless_connector ([#512](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/512)) ([2840607](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/284060775839df68c1db403790b3422fe5ab2123))
+
+## [0.35.0](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.34.2...v0.35.0) (2026-12-04)
+
+
+### Features
+
+* **deps:** Update main module and sub modules to Terraform Google Provider v8 ([#511](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/511)) ([8f03dda](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/8f03ddaa9c6edc3e1203f7ba3be7eb7e7117d492))
+
+
+### Bug Fixes
+
+* **job-exec:** only read google_client_config when exec is enabled ([#508](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/508)) ([4af0fec](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/4af0fec6b0115f23a7b87fb79e891331112be24a))
+* populate null defaultValue in cloud-run-job blueprint metadata ([#500](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/500)) ([4ce640a](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/4ce640a2a519fc9a2ca8bd3da9d8cf58574e0987))
+
 ## [0.34.2](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.34.1...v0.34.2) (2026-10-05)
 
 

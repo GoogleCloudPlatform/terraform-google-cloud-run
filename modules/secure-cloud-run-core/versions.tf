@@ -20,11 +20,11 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 7.34, < 8"
+      version = ">= 7.34, < 9"
     }
     google-beta = {
       source  = "hashicorp/google-beta"
-      version = ">= 6, < 8"
+      version = ">= 6, < 9"
     }
     random = {
       source  = "hashicorp/random"
@@ -36,10 +36,10 @@ terraform {
     }
   }
   provider_meta "google" {
-    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-cloud-run-core/v0.34.2"
+    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-cloud-run-core/v0.36.0"
   }
 
   provider_meta "google-beta" {
-    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-cloud-run-core/v0.34.2"
+    module_name = "blueprints/terraform/terraform-google-cloud-run:secure-cloud-run-core/v0.36.0"
   }
 }

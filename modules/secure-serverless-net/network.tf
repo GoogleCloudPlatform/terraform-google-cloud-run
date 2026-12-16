@@ -35,6 +35,11 @@ resource "google_compute_subnetwork" "vpc_subnetwork" {
   }
 }
 
+moved {
+  from = google_vpc_access_connector.serverless_connector
+  to   = google_vpc_access_connector.serverless_connector[0]
+}
+
 resource "google_vpc_access_connector" "serverless_connector" {
   count = var.connector_name != null ? 1 : 0
 

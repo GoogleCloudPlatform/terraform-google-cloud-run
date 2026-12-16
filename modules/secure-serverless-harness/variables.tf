@@ -256,3 +256,9 @@ variable "folder_deletion_protection" {
   type        = string
   default     = true
 }
+
+variable "auto_create_network" {
+  description = "Create the default network for projects created by the harness."
+  type        = bool
+  default     = false
+}
