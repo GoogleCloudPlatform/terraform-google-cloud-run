@@ -19,17 +19,29 @@ The deployment will:
 Edit file `gcp-projects/business_unit_1/shared/shared.auto.tfvars` and add the `serviceusage.googleapis.com` to the list of additional API
 to enable in the App Infra Pipeline project.
 
-```terraform
+```hcl
 activate_apis = [
   "serviceusage.googleapis.com"
 ]
 ```
 
-### Create projects in 4-project
+Commit the changes
+
+```sh
+git commit -m "enable service usage api"
+```
+
+Push the code to your repository.
+
+```sh
+git push
+```
+
+### Create projects in 4-project and Cloud Run Harness
 
 create a file `secure_cloud_run.tf` in directory `/gcp-projects/modules/base_env` and add the following code to it
 
-```terraform
+```hcl
 /**
  * Copyright 2026 Google LLC
  *
@@ -49,17 +61,31 @@ create a file `secure_cloud_run.tf` in directory `/gcp-projects/modules/base_env
 locals {
   serverless_key_name        = "key-secure-artifact-registry"
   serverless_keyring_name    = "krg-secure-artifact-registry"
-  private_service_connect_ip = "10.3.0.5"
   repository_name            = "rep-secure-cloud-run"
   hello_image                = "us-docker.pkg.dev/cloudrun/container/hello:latest"
 }
 
+resource "random_id" "random_folder_suffix" {
+  count = var.enable_cloud_run ? 1 : 0
+
+  byte_length = 2
+}
+
+resource "google_folder" "fld_serverless" {
+  count = var.enable_cloud_run ? 1 : 0
+
+  display_name        = "fldr-serverless-${random_id.random_folder_suffix[0].hex}"
+  parent              = google_folder.env_business_unit.name
+  deletion_protection = var.folder_deletion_protection
+}
+
 module "serverless_project" {
   source = "../single_project"
+  count  = var.enable_cloud_run ? 1 : 0
 
   org_id                   = local.org_id
   billing_account          = local.billing_account
-  folder_id                = google_folder.env_business_unit.name
+  folder_id                = google_folder.fld_serverless[0].name
   environment              = var.env
   project_budget           = var.project_budget
   project_prefix           = local.project_prefix
@@ -130,15 +156,18 @@ module "serverless_project" {
 }
 
 data "google_storage_project_service_account" "gcs_account_serverless" {
-  project = module.serverless_project.project_id
+  count = var.enable_cloud_run ? 1 : 0
+
+  project = module.serverless_project[0].project_id
 }
 
 module "security_project" {
   source = "../single_project"
+  count  = var.enable_cloud_run ? 1 : 0
 
   org_id                   = local.org_id
   billing_account          = local.billing_account
-  folder_id                = google_folder.env_business_unit.name
+  folder_id                = google_folder.fld_serverless[0].name
   environment              = var.env
   project_budget           = var.project_budget
   project_prefix           = local.project_prefix
@@ -181,29 +210,35 @@ module "security_project" {
 
 module "cloud_run_harness" {
   source = "github.com/daniel-cit/terraform-google-cloud-run//modules/secure-serverless-harness?ref=fixes-foundation-deploy"
-
+  count  = var.enable_cloud_run ? 1 : 0
 
   billing_account = local.billing_account
-  security_project_config = {
-    create     = false
-    project_id = module.security_project.project_id
+
+  serverless_folder_config = {
+    create = false
   }
 
+  security_project_config = {
+    create     = false
+    project_id = module.security_project[0].project_id
+  }
+
+  serverless_project_names = ["prj-secure-cloud-run"]
   serverless_projects_config = {
-    "cloud_run" = {
+    "prj-secure-cloud-run" = {
       create     = false
-      project_id = module.serverless_project.project_id
+      project_id = module.serverless_project[0].project_id
     }
   }
 
   org_id                                      = local.org_id
   parent_folder_id                            = google_folder.env_business_unit.folder_id
-  serverless_folder_suffix                    = "serv1"
+  serverless_folder_suffix                    = ""
   region                                      = local.default_region
   location                                    = local.default_region
-  vpc_name                                    = "vpc-secure-cloud-run"
-  subnet_ip                                   = "10.0.0.0/28"
-  private_service_connect_ip                  = "10.3.0.5"
+   vpc_name                                   = var.cloud_run_vpc_name
+  subnet_ip                                   = var.cloud_run_subnet_ip
+  private_service_connect_ip                  = var.cloud_run_private_service_connect_ip
   create_vpc_service_controls                 = false
   create_access_context_manager_access_policy = false
   access_context_manager_policy_id            = 0
@@ -221,7 +256,9 @@ module "cloud_run_harness" {
 }
 
 resource "google_network_connectivity_spoke" "vpc_spoke" {
-  project     = module.serverless_project.project_id
+  count = var.enable_cloud_run ? 1 : 0
+
+  project     = module.serverless_project[0].project_id
   name        = "serverless_spoke"
   location    = "global"
   description = "serverless spoke"
@@ -229,13 +266,15 @@ resource "google_network_connectivity_spoke" "vpc_spoke" {
   group       = local.ncc_spoke_group
 
   linked_vpc_network {
-    uri = module.cloud_run_harness.service_vpc[0].network_id
+    uri = module.cloud_run_harness[0].service_vpc[0].network_id
   }
 }
 
 resource "null_resource" "copy_image" {
+  count = var.enable_cloud_run ? 1 : 0
+
   provisioner "local-exec" {
-    command = "gcloud container images add-tag ${local.hello_image} ${local.default_region}-docker.pkg.dev/${module.security_project.project_id}/${local.repository_name}/hello:latest -q"
+    command = "gcloud container images add-tag ${local.hello_image} ${local.default_region}-docker.pkg.dev/${module.security_project[0].project_id}/${local.repository_name}/hello:latest -q"
   }
 
   depends_on = [
@@ -245,11 +284,58 @@ resource "null_resource" "copy_image" {
 
 ```
 
+
+### Add VAriables
+
+create a file `secure_cloud_run_variables.tf` in directory `/gcp-projects/modules/base_env` and add the following code to it
+
+```hcl
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+ variable "enable_cloud_run" {
+  description = "Controls whether the Cloud Run projects, harness, and related resources are created."
+  type        = bool
+  default     = false
+}
+
+variable "cloud_run_vpc_name" {
+  description = "Name of the VPC network for the secure Cloud Run environment."
+  type        = string
+  default     = "vpc-secure-cloud-run"
+}
+
+variable "cloud_run_subnet_ip" {
+  description = "CIDR block for the Cloud Run VPC subnet."
+  type        = string
+  default     = "10.0.0.0/28"
+}
+
+variable "cloud_run_private_service_connect_ip" {
+  description = "IP address for the Private Service Connect endpoint."
+  type        = string
+  default     = "10.3.0.5"
+}
+```
+
 ### Add Outputs
 
 create a file `secure_cloud_run_outputs.tf` in directory `/gcp-projects/modules/base_env` and add the following code to it
 
-```terraform
+```hcl
 /**
  * Copyright 2026 Google LLC
  *
@@ -268,48 +354,47 @@ create a file `secure_cloud_run_outputs.tf` in directory `/gcp-projects/modules/
 
 output "serverless_folder_id" {
   description = "The GCP folder ID where the serverless projects will be deployed."
-  value       = module.serverless_project.project_id
+  value       = var.enable_cloud_run ? google_folder.fld_serverless[0].folder_id : null
 }
 
 output "serverless_project_id" {
   description = "The GCP project ID where the serverless resources will be deployed."
-  value       = module.serverless_project.project_id
+  value       = var.enable_cloud_run ? module.serverless_project[0].project_id : null
 }
 
 output "serverless_project_number" {
   description = "The GCP Project number where the serverless resources will be deployed."
-  value       = module.serverless_project.project_number
+  value       = var.enable_cloud_run ? module.serverless_project[0].project_number : null
 }
 
 output "serverless_security_project_id" {
   description = "The GCP Project ID of the project created to host KMS and Artifact Register for Serverless applications."
-  value       = module.security_project.project_id
+  value       = var.enable_cloud_run ? module.security_project[0].project_id : null
 }
 
 output "serverless_security_project_number" {
   description = "The GCP Project number of the project created to host KMS and Artifact Register for Serverless applications."
-  value       = module.security_project.project_number
+  value       = var.enable_cloud_run ? module.security_project[0].project_number : null
 }
 
 output "serverless_network_name" {
   description = "The name of the VPC network used for the serverless deployment."
-  value       = module.cloud_run_harness.service_vpc[0].network_name
+  value       = var.enable_cloud_run ? module.cloud_run_harness[0].service_vpc[0].network_name : null
 }
 
 output "serverless_service_subnet" {
   description = "The name of the subnet used for serverless VPC access."
-  value       = module.cloud_run_harness.service_subnet[0]
+  value       = var.enable_cloud_run ? module.cloud_run_harness[0].service_subnet[0] : null
 }
-
 
 output "serverless_artifact_registry_repository_name" {
   description = "The name of the Artifact Registry repository used for serverless container images."
-  value       = local.repository_name
+  value       = var.enable_cloud_run ? local.repository_name : null
 }
 
 output "serverless_cloud_run_sa" {
   description = "The email address of the Service Account to be used by Cloud Run."
-  value       = module.serverless_project.sa
+  value       = var.enable_cloud_run ? module.serverless_project[0].sa : null
 }
 ```
 
@@ -321,7 +406,7 @@ on each environment folders create a file `secure_cloud_run_outputs.tf`
 
 with the following content:
 
-```terraform
+```hcl
 /**
  * Copyright 2026 Google LLC
  *
@@ -337,6 +422,11 @@ with the following content:
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+output "serverless_folder_id" {
+  description = "The GCP folder ID where the serverless projects will be deployed."
+  value       = module.env.serverless_folder_id
+}
 
 output "serverless_project_id" {
   description = "The GCP project ID where the serverless resources will be deployed."
@@ -380,14 +470,46 @@ output "serverless_cloud_run_sa" {
 }
 ```
 
+### Update base_env module call
+
+
+Update the call to the base env module in the file `gcp-projects/business_unit_1/production/main.tf` to add specific Cloud Run configuration
+
+```hcl
+
+  enable_cloud_run                     = true
+  cloud_run_vpc_name                   = "vpc-secure-cloud-run"
+  cloud_run_subnet_ip                  = "10.0.0.0/28"
+  cloud_run_private_service_connect_ip = "10.3.0.5"
+
+```
+
+Do the same change for the other environments `nonproduction` and `development`
+
+### Commit code and push to repository
+
+Commit the changes
+
+```sh
+git commit -m "add secure Cloud Run harness creation"
+```
+
+Push the code to your repository.
+
+```sh
+git push
+```
+
 
 ## 1-org Deployment
 
-### Add projects to VPC Service Controls Egress rules in 1-org
+### Add projects to VPC Service Controls Egress rules in 1-org if using Cloud Build
 
 Get the project numbers
 
 ```sh
+terraform -chdir="gcp-projects/business_unit_1/production/" init
+
 export SERVERLESS_PROJECT_NUMBER=$(terraform -chdir="gcp-projects/business_unit_1/production/" output -raw serverless_project_number)
 echo ${SERVERLESS_PROJECT_NUMBER}
 
@@ -399,7 +521,7 @@ Repeat for every environment
 
 Add the project numbers in the `gcp-org/envs/shared/terraform.tfvars` file in step 1-org
 
-```terraform
+```hcl
 app_infra_target_project_numbers = [
  SERVERLESS_PROJECT_NUMBER,
  SERVERLESS_SECURITY_PROJECT_NUMBER,
@@ -414,24 +536,24 @@ app_infra_target_project_numbers = [
 Go to `gcp-projects/business_unit_1/production` and run the following command to get the Serverless folder ID for production
 
 ```sh
-export ENV_FOLDER=$(terraform -chdir="gcp-projects/business_unit_1/production/" output -raw env_folder)
-echo ${ENV_FOLDER}
+export SERVERLESS_FOLDER_ID=$(terraform -chdir="gcp-projects/business_unit_1/production/" output -raw serverless_folder_id)
+echo ${SERVERLESS_FOLDER_ID}
 ```
 
 #### Add the org polices
 
-Replace `ENV_FOLDER` with the output from the previous step.
+Replace `SERVERLESS_FOLDER_ID` with the output from the previous step.
 
 add the following code to the file `gcp-org/envs/shared/org_policy.tf`, commit the change, and push the change.
 
-```terraform
+```hcl
 module "cloudrun_allowed_ingress" {
   source  = "terraform-google-modules/org-policy/google"
-  version = "~> 7.2"
+  version = "~> 7.4"
 
   policy_for        = "folder"
-  folder_id         = ENV_FOLDER
-  organization_id   = local.organization
+  folder_id         = SERVERLESS_FOLDER_ID
+  organization_id   = local.organization_id
   constraint        = "constraints/run.allowedIngress"
   policy_type       = "list"
   allow             = ["is:internal-and-cloud-load-balancing"]
@@ -440,16 +562,30 @@ module "cloudrun_allowed_ingress" {
 
 module "cloudrun_allowed_vpc_egress" {
   source  = "terraform-google-modules/org-policy/google"
-  version = "~> 7.2"
+  version = "~> 7.4"
 
   policy_for        = "folder"
-  folder_id         = ENV_FOLDER
-  organization_id   = local.organization
+  folder_id         = SERVERLESS_FOLDER_ID
+  organization_id   = local.organization_id
   constraint        = "constraints/run.allowedVPCEgress"
   policy_type       = "list"
   allow             = ["private-ranges-only"]
   allow_list_length = 1
 }
+```
+
+### Commit code and push to repository
+
+Commit the code
+
+```sh
+git commit -m "configure vpc-sc and serverless org policies"
+```
+
+and push the code to your repository.
+
+```sh
+git push
 ```
 
 Repeat the steps for `nonproduction` and `development`
@@ -460,12 +596,29 @@ Repeat the steps for `nonproduction` and `development`
 
 Create a new folder under `bu1-example-app/modules` named `secure_cloud_run`.
 
-Create the following files inside the folder: `main.tf`, `variables.tf`, and `outputs.tf`
+Create the following files inside the folder: `main.tf`, `variables.tf`, `outputs.tf`, and `versions.tf`
 
 Copy the content of the files from the following examples:
 
 #### main.tf
-```terraform
+
+```hcl
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 module "secure_cloud_run" {
   source  = "GoogleCloudPlatform/cloud-run/google//modules/secure-cloud-run"
   version = "~> 0.37"
@@ -507,11 +660,34 @@ module "secure_cloud_run" {
 ```
 
 #### variables.tf
-```terraform
+
+```hcl
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 variable "enable_cloud_run" {
   description = "if Cloud Run applications should be deployed."
   type        = bool
   default     = false
+}
+
+variable "region" {
+  description = "The GCP region to create and test resources in"
+  type        = string
+  default     = "us-central1"
 }
 
 variable "serverless_project_id" {
@@ -565,13 +741,52 @@ variable "serverless_domains" {
 ```
 
 #### outputs.tf
-```terraform
+
+```hcl
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+output "connector_id" {
+  description = "VPC serverless connector ID."
+  value       = var.enable_cloud_run ? module.secure_cloud_run[0].connector_id : null
+}
 ```
+
 
 ### versions.tf
 
+```hcl
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 terraform {
-  required_version = ">= 0.13"
+  required_version = ">= 1.3"
   required_providers {
     google = {
       source  = "hashicorp/google"
@@ -591,17 +806,83 @@ terraform {
       version = "~> 3.1"
     }
   }
-
-  provider_meta "google" {
-    module_name = "blueprints/terraform/terraform-example-foundation:secure_cloud_run/v7.0.0"
-  }
-
-  provider_meta "google-beta" {
-    module_name = "blueprints/terraform/terraform-example-foundation:secure_cloud_run/v7.0.0"
-  }
 }
-
-### Call the module on the environments
-
-```terraform
 ```
+
+### Add new module call in the environment
+
+
+### Read remote state
+
+update the locals on file `bu1-example-app/business_unit_1/production/remote.tf `to add the new remote state outputs
+
+```hcl
+  serverless_project_id                        = data.terraform_remote_state.projects_env.outputs.serverless_project_id
+  serverless_security_project_id               = data.terraform_remote_state.projects_env.outputs.serverless_security_project_id
+  serverless_network_name                      = data.terraform_remote_state.projects_env.outputs.serverless_network_name
+  serverless_service_subnet                    = data.terraform_remote_state.projects_env.outputs.serverless_service_subnet
+  serverless_artifact_registry_repository_name = data.terraform_remote_state.projects_env.outputs.serverless_artifact_registry_repository_name
+  serverless_cloud_run_sa                      = data.terraform_remote_state.projects_env.outputs.serverless_cloud_run_sa
+```
+
+### Call the new module on the environments
+
+```hcl
+module "secure_cloud_run" {
+  source = "../../modules/secure_cloud_run"
+
+  enable_cloud_run                             = true
+  region                                       = local.default_region
+  serverless_project_id                        = local.serverless_project_id
+  serverless_network_project_id                = local.serverless_project_id
+  serverless_security_project_id               = local.serverless_security_project_id
+  serverless_artifact_registry_repository_name = local.serverless_artifact_registry_repository_name
+  cloud_run_sa                                 = local.serverless_cloud_run_sa
+  serverless_service_subnet                    = local.serverless_service_subnet
+  serverless_network_name                      = local.serverless_network_name
+  serverless_domains                           = ["example.com"]
+}
+```
+
+### Add the outputs
+
+Create a file `secure_cloud_run_outputs.tf` and add the following code
+
+```hcl
+/**
+ * Copyright 2026 Google LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+output "connector_id" {
+  description = "VPC serverless connector ID."
+  value       = module.secure_cloud_run.connector_id
+}
+```
+
+### Commit code and push to repository
+
+Commit the changes
+
+```sh
+git commit -m "add secure Cloud Run module and module call"
+```
+
+Push the code to your repository.
+
+```sh
+git push
+```
+
+Repeat the steps for `nonproduction` and `development`
