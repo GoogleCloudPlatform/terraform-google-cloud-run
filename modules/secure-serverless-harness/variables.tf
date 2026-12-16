@@ -123,17 +123,12 @@ variable "org_id" {
 }
 
 variable "serverless_folder_config" {
-  description = "Configuration for the serverless folder. If 'create' is false, 'folder_id' must be provided."
+  description = "Configuration for the serverless folder. If 'create' is false and any project is being created, 'folder_id' must be provided."
   type = object({
     create    = optional(bool, true)
     folder_id = optional(string, "")
   })
   default = {}
-
-  validation {
-    condition     = var.serverless_folder_config.create || var.serverless_folder_config.folder_id != ""
-    error_message = "For the Serverless Folder: If 'create' is false, an existing 'folder_id' MUST be provided."
-  }
 }
 
 variable "serverless_folder_suffix" {

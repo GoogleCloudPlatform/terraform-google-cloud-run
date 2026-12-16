@@ -15,7 +15,6 @@
  */
 
 locals {
-
   effective_serverless_folder_id    = var.serverless_folder_config.create ? google_folder.fld_serverless[0].name : var.serverless_folder_config.folder_id
   effective_network_project_id      = (var.network_project_config.create_project && var.use_shared_vpc) ? module.network_project[0].project_id : var.network_project_config.project_id
   effective_security_project_id     = var.security_project_config.create ? module.security_project[0].project_id : var.security_project_config.project_id
@@ -25,6 +24,11 @@ locals {
     name => try(var.serverless_projects_config[name].create, true) ? module.serverless_project[name].project_id : var.serverless_projects_config[name].project_id
   }
 
+  any_project_created = (
+    (var.use_shared_vpc && var.network_project_config.create_project) ||
+    var.security_project_config.create ||
+    anytrue([for name in var.serverless_project_names : try(var.serverless_projects_config[name].create, true)])
+  )
 
   serverless_apis = [
     "vpcaccess.googleapis.com",
@@ -54,10 +58,20 @@ locals {
 
 }
 
+resource "null_resource" "validate_serverless_folder_config" {
+  lifecycle {
+    precondition {
+      condition     = !local.any_project_created || var.serverless_folder_config.create || var.serverless_folder_config.folder_id != ""
+      error_message = "For the Serverless Folder: If 'create' is false and at least one project is being created, an existing 'folder_id' MUST be provided."
+    }
+  }
+}
+
 moved {
   from = google_folder.fld_serverless
   to   = google_folder.fld_serverless[0]
 }
+
 resource "google_folder" "fld_serverless" {
   count = var.serverless_folder_config.create ? 1 : 0
 
