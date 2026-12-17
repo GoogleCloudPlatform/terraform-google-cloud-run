@@ -4,9 +4,11 @@ This document presents an example deployment of the [Secure Cloud Run](../../../
 
 The deployment will:
 
-- create the required project and infrastructure in step 4-projects
-- update step 1-org configuration to add projects to a VPC-SC egress rule and create new Organization Policies
+- Create the required projects and infrastructure in step 4-projects
+- Update step 1-org configuration to add projects to a VPC-SC egress rule and create new Organization Policies
 - Deploy the secure cloud run module on step 5-app-infra
+
+***Note:*** Follow your repository's branching/PR workflow when committing and pushing changes.
 
 ## Requirements
 
@@ -38,7 +40,7 @@ git push
 
 ### Create projects and Cloud Run Harness in step 4-projects
 
-Create a file `secure_cloud_run.tf` in directory `gcp-projects/modules/base_env` and add the following code to it
+Create a file `secure_cloud_run.tf` in directory `gcp-projects/modules/base_env` and add the following code to it:
 
 ```hcl
 /**
@@ -146,7 +148,7 @@ module "serverless_project" {
   vpc_service_control_sleep_duration = "60s"
 
   # Metadata
-  project_suffix    = "servless"
+  project_suffix    = "serverless"
   application_name  = "${var.business_code}-sample-application"
   billing_code      = "1234"
   primary_contact   = "example@example.com"
@@ -288,7 +290,7 @@ resource "null_resource" "copy_image" {
 
 ### Add Variables
 
-Create a file `secure_cloud_run_variables.tf` in directory `gcp-projects/modules/base_env` and add the following code to it
+Create a file `secure_cloud_run_variables.tf` in directory `gcp-projects/modules/base_env` and add the following code to it:
 
 ```hcl
 /**
@@ -334,7 +336,7 @@ variable "cloud_run_private_service_connect_ip" {
 
 ### Add Outputs
 
-Create a file `secure_cloud_run_outputs.tf` in directory `gcp-projects/modules/base_env` and add the following code to it
+Create a file `secure_cloud_run_outputs.tf` in directory `gcp-projects/modules/base_env` and add the following code to it:
 
 ```hcl
 /**
@@ -406,9 +408,9 @@ output "serverless_cloud_run_sa" {
 
 In each environment folder, create a file `secure_cloud_run_outputs.tf`
 
-- gcp-projects/business_unit_1/development
-- gcp-projects/business_unit_1/nonproduction
-- gcp-projects/business_unit_1/production
+- `gcp-projects/business_unit_1/development`
+- `gcp-projects/business_unit_1/nonproduction`
+- `gcp-projects/business_unit_1/production`
 
 With the following content:
 
@@ -483,7 +485,7 @@ output "serverless_cloud_run_sa" {
 ### Update base_env module call
 
 
-Update the call to the base env module in the file `gcp-projects/business_unit_1/production/main.tf` to add specific Cloud Run configuration
+Update the call to the base env module in the file `gcp-projects/business_unit_1/production/main.tf` to add specific Cloud Run configuration:
 
 ```hcl
   enable_cloud_run                     = true
@@ -492,7 +494,7 @@ Update the call to the base env module in the file `gcp-projects/business_unit_1
   cloud_run_private_service_connect_ip = "10.3.0.5"
 ```
 
-Do the same change for the other environments `nonproduction`
+Do the same change for the other environments `nonproduction`:
 
 ```hcl
   enable_cloud_run                     = true
@@ -501,7 +503,7 @@ Do the same change for the other environments `nonproduction`
   cloud_run_private_service_connect_ip = "10.3.1.5"
 ```
 
-And `development`
+And `development`:
 
 ```hcl
   enable_cloud_run                     = true
@@ -522,12 +524,13 @@ git commit -m "add secure Cloud Run harness creation"
 git push
 ```
 
+***Note:*** Wait for the the build pipeline for 4-projects to finish before continuing with the deployment.
 
 ## 1-org Deployment
 
 ### Add projects to VPC Service Controls Egress rules in 1-org if using Cloud Build
 
-Get the project numbers
+Get the project numbers:
 
 ```sh
 terraform -chdir="gcp-projects/business_unit_1/production/" init
@@ -541,7 +544,7 @@ echo ${SERVERLESS_SECURITY_PROJECT_NUMBER}
 
 Repeat for every environment
 
-Add the project numbers in the `gcp-org/envs/shared/terraform.tfvars` file in step 1-org
+Add the project numbers in the `gcp-org/envs/shared/terraform.tfvars` file in step 1-org:
 
 ```hcl
 app_infra_target_project_numbers = [
@@ -555,7 +558,7 @@ app_infra_target_project_numbers = [
 
 #### Get the Serverless Folder ID
 
-Run the following command to get the Serverless folder ID for production
+Run the following command to get the Serverless folder ID for production:
 
 ```sh
 export SERVERLESS_FOLDER_ID=$(terraform -chdir="gcp-projects/business_unit_1/production/" output -raw serverless_folder_id)
@@ -596,7 +599,9 @@ module "cloudrun_allowed_vpc_egress_prod" {
 }
 ```
 
-***Note:*** For the other environments rename the module blocks (e.g., _nonprod, _dev) so Terraform doesn't throw a duplicate module name error.
+***Note:*** For the other environments rename the module blocks (e.g., `_nonprod`, `_dev`) so Terraform doesn't throw a duplicate module name error.
+
+Repeat the steps for `nonproduction` and `development`
 
 ### Commit code and push to repository
 
@@ -609,8 +614,6 @@ git commit -m "configure vpc-sc and serverless org policies"
 
 git push
 ```
-
-Repeat the steps for `nonproduction` and `development`
 
 ## Deploy Secure Cloud Run in 5-app-infra
 
@@ -842,7 +845,7 @@ terraform {
 
 #### Read remote state
 
-update the locals in file `bu1-example-app/business_unit_1/production/remote.tf` to add the new remote state outputs
+Update the locals in file `bu1-example-app/business_unit_1/production/remote.tf` to add the new remote state outputs:
 
 ```hcl
   serverless_project_id                        = data.terraform_remote_state.projects_env.outputs.serverless_project_id
@@ -856,7 +859,7 @@ update the locals in file `bu1-example-app/business_unit_1/production/remote.tf`
 
 #### Call the new module in the environments
 
-Edit the file `bu1-example-app/business_unit_1/production/main.tf` to add the call of the new module for the production environment
+Edit the file `bu1-example-app/business_unit_1/production/main.tf` to add the call of the new module for the production environment:
 
 ```hcl
 module "secure_cloud_run" {
@@ -880,7 +883,7 @@ module "secure_cloud_run" {
 
 #### Add the outputs
 
-Create a file `bu1-example-app/business_unit_1/production/secure_cloud_run_outputs.tf` and add the following code
+Create a file `bu1-example-app/business_unit_1/production/secure_cloud_run_outputs.tf` and add the following code:
 
 ```hcl
 /**
@@ -905,6 +908,8 @@ output "connector_id" {
 }
 ```
 
+Repeat the steps for `nonproduction` and `development`
+
 ### Commit code and push to repository
 
 Commit the changes and push the code to your repository.
@@ -916,5 +921,3 @@ git commit -m "add secure Cloud Run module and module call"
 
 git push
 ```
-
-Repeat the steps for `nonproduction` and `development`
