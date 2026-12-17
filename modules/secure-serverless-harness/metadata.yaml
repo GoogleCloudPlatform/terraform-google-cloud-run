@@ -129,7 +129,7 @@ spec:
         varType: string
         required: true
       - name: serverless_folder_config
-        description: Configuration for the serverless folder. If 'create' is false, 'folder_id' must be provided.
+        description: Configuration for the serverless folder. If 'create' is false and any project is being created, 'folder_id' must be provided.
         varType: |-
           object({
               create    = optional(bool, true)
@@ -348,6 +348,8 @@ spec:
         version: ">= 6, < 9"
       - source: hashicorp/google-beta
         version: ">= 6, < 9"
+      - source: hashicorp/null
+        version: ~> 3.0
       - source: hashicorp/random
         version: < 4.0
       - source: hashicorp/time

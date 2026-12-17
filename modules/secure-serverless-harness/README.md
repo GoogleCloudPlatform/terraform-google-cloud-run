@@ -86,7 +86,7 @@ module "secure_cloud_run_harness" {
 | security\_project\_config | Configuration for the security project. If 'create' is false, 'project\_id' must be provided. | <pre>object({<br>    create     = optional(bool, true)<br>    project_id = optional(string, "")<br>  })</pre> | `{}` | no |
 | security\_project\_extra\_apis | The extra APIs to be enabled during security project creation. | `list(string)` | `[]` | no |
 | security\_project\_name | The name to give the security project. Required if 'security\_project\_config.create' is true. | `string` | `""` | no |
-| serverless\_folder\_config | Configuration for the serverless folder. If 'create' is false, 'folder\_id' must be provided. | <pre>object({<br>    create    = optional(bool, true)<br>    folder_id = optional(string, "")<br>  })</pre> | `{}` | no |
+| serverless\_folder\_config | Configuration for the serverless folder. If 'create' is false and any project is being created, 'folder\_id' must be provided. | <pre>object({<br>    create    = optional(bool, true)<br>    folder_id = optional(string, "")<br>  })</pre> | `{}` | no |
 | serverless\_folder\_suffix | The suffix to be concat in the Serverless folder name fldr-serverless-<SUFFIX>. | `string` | `""` | no |
 | serverless\_project\_extra\_apis | The extra APIs to be enabled during serverless projects creation. | `map(list(string))` | `{}` | no |
 | serverless\_project\_names | The name to give the Cloud Serverless project. | `list(string)` | n/a | yes |
