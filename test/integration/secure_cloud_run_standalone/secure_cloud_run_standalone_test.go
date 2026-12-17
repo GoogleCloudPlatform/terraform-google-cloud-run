@@ -16,6 +16,7 @@ package cloudrun
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/GoogleCloudPlatform/cloud-foundation-toolkit/infra/blueprint-test/pkg/gcloud"
@@ -30,10 +31,22 @@ type Protocols struct {
 	Ports    []string
 }
 
+func GetLastSplitElement(value string, sep string) string {
+	splitted := strings.Split(value, sep)
+	return splitted[len(splitted)-1]
+}
+
 func getPolicyID(t *testing.T, orgID string) string {
-	gcOpts := gcloud.WithCommonArgs([]string{"--format", "value(name)"})
-	op := gcloud.Run(t, fmt.Sprintf("access-context-manager policies list --organization=%s ", orgID), gcOpts)
-	return op.String()
+	filter := fmt.Sprintf("parent:organizations/%s", orgID)
+	t.Log("Getting Access Policy id.")
+	id := gcloud.Runf(t, "access-context-manager policies list --organization %s --filter %s --quiet", orgID, filter).Array()
+	if len(id) == 0 {
+		t.Log("Access Policy does not exists.")
+		return ""
+	}
+	acmD := GetLastSplitElement(id[0].Get("name").String(), "/")
+	t.Logf("Access Policy successfuly retrieved %s.", acmD)
+	return acmD
 }
 
 // getResultFieldStrSlice parses a field of a results list into a string slice
@@ -48,13 +61,13 @@ func getResultFieldStrSlice(rs []gjson.Result, field string) []string {
 func TestSecureCloudRunStandalone(t *testing.T) {
 	orgID := utils.ValFromEnv(t, "TF_VAR_org_id")
 	policyID := getPolicyID(t, orgID)
-	vars := map[string]string{
+	vars := map[string]interface{}{
 		"access_context_manager_policy_id": policyID,
-		"access_level_members":             fmt.Sprintf("[\"serviceAccount:%s\"]", utils.ValFromEnv(t, "TF_VAR_sa_email")),
-		"domain":                           fmt.Sprintf("[\"%s\"]", utils.ValFromEnv(t, "TF_VAR_domain")),
+		"access_level_members":             []string{fmt.Sprintf("serviceAccount:%s", utils.ValFromEnv(t, "TF_VAR_sa_email"))},
+		"domain":                           []string{utils.ValFromEnv(t, "DOMAIN")},
 	}
 
-	cloudRun := tft.NewTFBlueprintTest(t, tft.WithEnvVars(vars))
+	cloudRun := tft.NewTFBlueprintTest(t, tft.WithVars(vars))
 
 	restrictedServices := []string{
 		"accessapproval.googleapis.com",
