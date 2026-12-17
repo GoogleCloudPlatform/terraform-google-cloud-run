@@ -61,13 +61,13 @@ func getResultFieldStrSlice(rs []gjson.Result, field string) []string {
 func TestSecureCloudRunStandalone(t *testing.T) {
 	orgID := utils.ValFromEnv(t, "TF_VAR_org_id")
 	policyID := getPolicyID(t, orgID)
-	vars := map[string]string{
+	vars := map[string]interface{}{
 		"access_context_manager_policy_id": policyID,
-		"access_level_members":             fmt.Sprintf("[\"serviceAccount:%s\"]", utils.ValFromEnv(t, "TF_VAR_sa_email")),
-		"domain":                           fmt.Sprintf("[\"%s\"]", utils.ValFromEnv(t, "TF_VAR_domain")),
+		"access_level_members":             []string{fmt.Sprintf("serviceAccount:%s", utils.ValFromEnv(t, "TF_VAR_sa_email"))},
+		"domain":                           []string{utils.ValFromEnv(t, "TF_VAR_domain")},
 	}
 
-	cloudRun := tft.NewTFBlueprintTest(t, tft.WithEnvVars(vars))
+	cloudRun := tft.NewTFBlueprintTest(t, tft.WithVars(vars))
 
 	restrictedServices := []string{
 		"accessapproval.googleapis.com",
