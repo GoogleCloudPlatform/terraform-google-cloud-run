@@ -4,11 +4,11 @@ This document presents an example deployment of the [Secure Cloud Run](../../../
 
 The deployment will:
 
-- create the required project and infrastructure in step 4-project
+- create the required project and infrastructure in step 4-projects
 - update step 1-org configuration to add projects to a VPC-SC egress rule and create new Organization Policies
 - Deploy the secure cloud run module on step 5-app-infra
 
-## requirement
+## Requirements
 
 - Terraform Example Foundation version v8.0.0 or later deployed up to step 5-app-infra
 
@@ -16,30 +16,29 @@ The deployment will:
 
 ### Enable `serviceusage.googleapis.com` API in the App Infra Pipeline project
 
-Edit file `gcp-projects/business_unit_1/shared/shared.auto.tfvars` and add the `serviceusage.googleapis.com` to the list of additional API
+Edit file `gcp-projects/business_unit_1/shared/shared.auto.tfvars` and append `serviceusage.googleapis.com` to the list of additional APIs
 to enable in the App Infra Pipeline project.
 
 ```hcl
 activate_apis = [
+  # ... existing APIs
   "serviceusage.googleapis.com"
 ]
 ```
 
-Commit the changes
+Commit the changes and push the code to your repository.
 
 ```sh
+git add .
+
 git commit -m "enable service usage api"
-```
 
-Push the code to your repository.
-
-```sh
 git push
 ```
 
-### Create projects in 4-project and Cloud Run Harness
+### Create projects and Cloud Run Harness in step 4-projects
 
-create a file `secure_cloud_run.tf` in directory `/gcp-projects/modules/base_env` and add the following code to it
+Create a file `secure_cloud_run.tf` in directory `gcp-projects/modules/base_env` and add the following code to it
 
 ```hcl
 /**
@@ -155,6 +154,7 @@ module "serverless_project" {
   business_code     = var.business_code
 }
 
+# Provisions the Cloud Storage service agent before first use
 data "google_storage_project_service_account" "gcs_account_serverless" {
   count = var.enable_cloud_run ? 1 : 0
 
@@ -209,7 +209,8 @@ module "security_project" {
 }
 
 module "cloud_run_harness" {
-  source = "github.com/daniel-cit/terraform-google-cloud-run//modules/secure-serverless-harness?ref=fixes-foundation-deploy"
+  source  = "GoogleCloudPlatform/cloud-run/google//modules/secure-serverless-harness"
+  version = "~> 0.37"
   count  = var.enable_cloud_run ? 1 : 0
 
   billing_account = local.billing_account
@@ -236,7 +237,7 @@ module "cloud_run_harness" {
   serverless_folder_suffix                    = ""
   region                                      = local.default_region
   location                                    = local.default_region
-   vpc_name                                   = var.cloud_run_vpc_name
+  vpc_name                                    = var.cloud_run_vpc_name
   subnet_ip                                   = var.cloud_run_subnet_ip
   private_service_connect_ip                  = var.cloud_run_private_service_connect_ip
   create_vpc_service_controls                 = false
@@ -285,9 +286,9 @@ resource "null_resource" "copy_image" {
 ```
 
 
-### Add VAriables
+### Add Variables
 
-create a file `secure_cloud_run_variables.tf` in directory `/gcp-projects/modules/base_env` and add the following code to it
+Create a file `secure_cloud_run_variables.tf` in directory `gcp-projects/modules/base_env` and add the following code to it
 
 ```hcl
 /**
@@ -306,7 +307,7 @@ create a file `secure_cloud_run_variables.tf` in directory `/gcp-projects/module
  * limitations under the License.
  */
 
- variable "enable_cloud_run" {
+variable "enable_cloud_run" {
   description = "Controls whether the Cloud Run projects, harness, and related resources are created."
   type        = bool
   default     = false
@@ -333,7 +334,7 @@ variable "cloud_run_private_service_connect_ip" {
 
 ### Add Outputs
 
-create a file `secure_cloud_run_outputs.tf` in directory `/gcp-projects/modules/base_env` and add the following code to it
+Create a file `secure_cloud_run_outputs.tf` in directory `gcp-projects/modules/base_env` and add the following code to it
 
 ```hcl
 /**
@@ -368,12 +369,12 @@ output "serverless_project_number" {
 }
 
 output "serverless_security_project_id" {
-  description = "The GCP Project ID of the project created to host KMS and Artifact Register for Serverless applications."
+  description = "The GCP Project ID of the project created to host KMS and Artifact Registry for Serverless applications."
   value       = var.enable_cloud_run ? module.security_project[0].project_id : null
 }
 
 output "serverless_security_project_number" {
-  description = "The GCP Project number of the project created to host KMS and Artifact Register for Serverless applications."
+  description = "The GCP Project number of the project created to host KMS and Artifact Registry for Serverless applications."
   value       = var.enable_cloud_run ? module.security_project[0].project_number : null
 }
 
@@ -387,6 +388,11 @@ output "serverless_service_subnet" {
   value       = var.enable_cloud_run ? module.cloud_run_harness[0].service_subnet[0] : null
 }
 
+output "serverless_service_subnet_ip" {
+  description = "The CIDR block of the subnet used for serverless VPC access."
+  value       = var.enable_cloud_run ? var.cloud_run_subnet_ip : null
+}
+
 output "serverless_artifact_registry_repository_name" {
   description = "The name of the Artifact Registry repository used for serverless container images."
   value       = var.enable_cloud_run ? local.repository_name : null
@@ -398,13 +404,13 @@ output "serverless_cloud_run_sa" {
 }
 ```
 
-on each environment folders create a file `secure_cloud_run_outputs.tf`
+In each environment folder, create a file `secure_cloud_run_outputs.tf`
 
 - gcp-projects/business_unit_1/development
 - gcp-projects/business_unit_1/nonproduction
 - gcp-projects/business_unit_1/production
 
-with the following content:
+With the following content:
 
 ```hcl
 /**
@@ -439,12 +445,12 @@ output "serverless_project_number" {
 }
 
 output "serverless_security_project_id" {
-  description = "The GCP Project ID of the project created to host KMS and Artifact Register for Serverless applications."
+  description = "The GCP Project ID of the project created to host KMS and Artifact Registry for Serverless applications."
   value       = module.env.serverless_security_project_id
 }
 
 output "serverless_security_project_number" {
-  description = "The GCP Project number of the project created to host KMS and Artifact Register for Serverless applications."
+  description = "The GCP Project number of the project created to host KMS and Artifact Registry for Serverless applications."
   value       = module.env.serverless_security_project_number
 }
 
@@ -458,6 +464,10 @@ output "serverless_service_subnet" {
   value       = module.env.serverless_service_subnet
 }
 
+output "serverless_service_subnet_ip" {
+  description = "The CIDR block of the subnet used for serverless VPC access."
+  value       = module.env.serverless_service_subnet_ip
+}
 
 output "serverless_artifact_registry_repository_name" {
   description = "The name of the Artifact Registry repository used for serverless container images."
@@ -476,27 +486,39 @@ output "serverless_cloud_run_sa" {
 Update the call to the base env module in the file `gcp-projects/business_unit_1/production/main.tf` to add specific Cloud Run configuration
 
 ```hcl
-
   enable_cloud_run                     = true
-  cloud_run_vpc_name                   = "vpc-secure-cloud-run"
+  cloud_run_vpc_name                   = "vpc-secure-cloud-run-prod"
   cloud_run_subnet_ip                  = "10.0.0.0/28"
   cloud_run_private_service_connect_ip = "10.3.0.5"
-
 ```
 
-Do the same change for the other environments `nonproduction` and `development`
+Do the same change for the other environments `nonproduction`
+
+```hcl
+  enable_cloud_run                     = true
+  cloud_run_vpc_name                   = "vpc-secure-cloud-run-nonprod"
+  cloud_run_subnet_ip                  = "10.0.0.16/28"
+  cloud_run_private_service_connect_ip = "10.3.1.5"
+```
+
+And `development`
+
+```hcl
+  enable_cloud_run                     = true
+  cloud_run_vpc_name                   = "vpc-secure-cloud-run-dev"
+  cloud_run_subnet_ip                  = "10.0.0.32/28"
+  cloud_run_private_service_connect_ip = "10.3.2.5"
+```
 
 ### Commit code and push to repository
 
-Commit the changes
+Commit the changes and push the code to your repository.
 
 ```sh
+git add .
+
 git commit -m "add secure Cloud Run harness creation"
-```
 
-Push the code to your repository.
-
-```sh
 git push
 ```
 
@@ -523,36 +545,36 @@ Add the project numbers in the `gcp-org/envs/shared/terraform.tfvars` file in st
 
 ```hcl
 app_infra_target_project_numbers = [
- SERVERLESS_PROJECT_NUMBER,
- SERVERLESS_SECURITY_PROJECT_NUMBER,
+ <SERVERLESS_PROJECT_NUMBER>,
+ <SERVERLESS_SECURITY_PROJECT_NUMBER>,
  ...
 ]
 ```
 
 ### Enable new Organization Policies in 1-org
 
-#### Get the Serverless Folder folder ID
+#### Get the Serverless Folder ID
 
-Go to `gcp-projects/business_unit_1/production` and run the following command to get the Serverless folder ID for production
+Run the following command to get the Serverless folder ID for production
 
 ```sh
 export SERVERLESS_FOLDER_ID=$(terraform -chdir="gcp-projects/business_unit_1/production/" output -raw serverless_folder_id)
 echo ${SERVERLESS_FOLDER_ID}
 ```
 
-#### Add the org polices
+#### Add the Org Policies
 
 Replace `SERVERLESS_FOLDER_ID` with the output from the previous step.
 
-add the following code to the file `gcp-org/envs/shared/org_policy.tf`, commit the change, and push the change.
+Add the following code to the file `gcp-org/envs/shared/org_policy.tf`, commit the change, and push the change.
 
 ```hcl
-module "cloudrun_allowed_ingress" {
+module "cloudrun_allowed_ingress_prod" {
   source  = "terraform-google-modules/org-policy/google"
   version = "~> 7.4"
 
   policy_for        = "folder"
-  folder_id         = SERVERLESS_FOLDER_ID
+  folder_id         = "<SERVERLESS_FOLDER_ID>"
   organization_id   = local.organization_id
   constraint        = "constraints/run.allowedIngress"
   policy_type       = "list"
@@ -560,12 +582,12 @@ module "cloudrun_allowed_ingress" {
   allow_list_length = 1
 }
 
-module "cloudrun_allowed_vpc_egress" {
+module "cloudrun_allowed_vpc_egress_prod" {
   source  = "terraform-google-modules/org-policy/google"
   version = "~> 7.4"
 
   policy_for        = "folder"
-  folder_id         = SERVERLESS_FOLDER_ID
+  folder_id         = "<SERVERLESS_FOLDER_ID>"
   organization_id   = local.organization_id
   constraint        = "constraints/run.allowedVPCEgress"
   policy_type       = "list"
@@ -574,17 +596,17 @@ module "cloudrun_allowed_vpc_egress" {
 }
 ```
 
+***Note:*** For the other environments rename the module blocks (e.g., _nonprod, _dev) so Terraform doesn't throw a duplicate module name error.
+
 ### Commit code and push to repository
 
-Commit the code
+Commit the changes and push the code to your repository.
 
 ```sh
+git add .
+
 git commit -m "configure vpc-sc and serverless org policies"
-```
 
-and push the code to your repository.
-
-```sh
 git push
 ```
 
@@ -638,7 +660,7 @@ module "secure_cloud_run" {
   subnet_name                             = var.serverless_service_subnet
   create_subnet                           = false
   shared_vpc_name                         = var.serverless_network_name
-  ip_cidr_range                           = "10.0.0.0/28"
+  ip_cidr_range                           = var.ip_cidr_range
   enable_org_policies                     = false
   prevent_destroy                         = false
   artifact_registry_repository_location   = var.region
@@ -703,7 +725,7 @@ variable "serverless_network_project_id" {
 }
 
 variable "serverless_security_project_id" {
-  description = "The GCP Project ID of the project created to host KMS and Artifact Register for Serverless applications."
+  description = "The GCP Project ID of the project created to host KMS and Artifact Registry for Serverless applications."
   type        = string
   default     = ""
 }
@@ -730,6 +752,12 @@ variable "serverless_network_name" {
   description = "The name of the VPC network used for the serverless deployment."
   type        = string
   default     = ""
+}
+
+variable "ip_cidr_range" {
+  description = "The CIDR block for the serverless VPC access subnet."
+  type        = string
+  default     = "10.0.0.0/28"
 }
 
 variable "serverless_domains" {
@@ -766,7 +794,7 @@ output "connector_id" {
 ```
 
 
-### versions.tf
+#### versions.tf
 
 ```hcl
 /**
@@ -812,9 +840,9 @@ terraform {
 ### Add new module call in the environment
 
 
-### Read remote state
+#### Read remote state
 
-update the locals on file `bu1-example-app/business_unit_1/production/remote.tf `to add the new remote state outputs
+update the locals in file `bu1-example-app/business_unit_1/production/remote.tf` to add the new remote state outputs
 
 ```hcl
   serverless_project_id                        = data.terraform_remote_state.projects_env.outputs.serverless_project_id
@@ -823,9 +851,12 @@ update the locals on file `bu1-example-app/business_unit_1/production/remote.tf 
   serverless_service_subnet                    = data.terraform_remote_state.projects_env.outputs.serverless_service_subnet
   serverless_artifact_registry_repository_name = data.terraform_remote_state.projects_env.outputs.serverless_artifact_registry_repository_name
   serverless_cloud_run_sa                      = data.terraform_remote_state.projects_env.outputs.serverless_cloud_run_sa
+  serverless_service_subnet_ip                 = data.terraform_remote_state.projects_env.outputs.serverless_service_subnet_ip
 ```
 
-### Call the new module on the environments
+#### Call the new module in the environments
+
+Edit the file `bu1-example-app/business_unit_1/production/main.tf` to add the call of the new module for the production environment
 
 ```hcl
 module "secure_cloud_run" {
@@ -840,13 +871,16 @@ module "secure_cloud_run" {
   cloud_run_sa                                 = local.serverless_cloud_run_sa
   serverless_service_subnet                    = local.serverless_service_subnet
   serverless_network_name                      = local.serverless_network_name
+  ip_cidr_range                                = local.serverless_service_subnet_ip
   serverless_domains                           = ["example.com"]
 }
 ```
 
-### Add the outputs
+**Note:** replace "example.com" with your domain
 
-Create a file `secure_cloud_run_outputs.tf` and add the following code
+#### Add the outputs
+
+Create a file `bu1-example-app/business_unit_1/production/secure_cloud_run_outputs.tf` and add the following code
 
 ```hcl
 /**
@@ -873,15 +907,13 @@ output "connector_id" {
 
 ### Commit code and push to repository
 
-Commit the changes
+Commit the changes and push the code to your repository.
 
 ```sh
+git add .
+
 git commit -m "add secure Cloud Run module and module call"
-```
 
-Push the code to your repository.
-
-```sh
 git push
 ```
 
