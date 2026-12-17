@@ -16,6 +16,7 @@ package cloudrun
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/GoogleCloudPlatform/cloud-foundation-toolkit/infra/blueprint-test/pkg/gcloud"
@@ -30,10 +31,22 @@ type Protocols struct {
 	Ports    []string
 }
 
+func GetLastSplitElement(value string, sep string) string {
+	splitted := strings.Split(value, sep)
+	return splitted[len(splitted)-1]
+}
+
 func getPolicyID(t *testing.T, orgID string) string {
-	gcOpts := gcloud.WithCommonArgs([]string{"--format", "value(name)"})
-	op := gcloud.Run(t, fmt.Sprintf("access-context-manager policies list --organization=%s ", orgID), gcOpts)
-	return op.String()
+	filter := fmt.Sprintf("parent:organizations/%s", orgID)
+	t.Log("Getting Access Policy id.")
+	id := gcloud.Runf(t, "access-context-manager policies list --organization %s --filter %s --quiet", orgID, filter).Array()
+	if len(id) == 0 {
+		t.Log("Access Policy does not exists.")
+		return ""
+	}
+	acmD := GetLastSplitElement(id[0].Get("name").String(), "/")
+	t.Logf("Access Policy successfuly retrieved %s.", acmD)
+	return acmD
 }
 
 // getResultFieldStrSlice parses a field of a results list into a string slice
