@@ -44,7 +44,7 @@ steps:
   - 'TF_VAR_org_id=$_ORG_ID'
   - 'TF_VAR_parent_folder_id=$_FOLDER_ID'
   - 'TF_VAR_billing_account=$_BILLING_ACCOUNT'
-  - 'TF_VAR_domain=test.blueprints.joonix.net'
+  - 'DOMAIN=test.blueprints.joonix.net'
   - 'TF_VAR_serverless_folder_suffix=$SHORT_SHA'
   - 'TF_VAR_create_access_context_manager_access_policy=false'
   waitFor:

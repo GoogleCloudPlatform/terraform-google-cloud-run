@@ -64,7 +64,7 @@ func TestSecureCloudRunStandalone(t *testing.T) {
 	vars := map[string]interface{}{
 		"access_context_manager_policy_id": policyID,
 		"access_level_members":             []string{fmt.Sprintf("serviceAccount:%s", utils.ValFromEnv(t, "TF_VAR_sa_email"))},
-		"domain":                           []string{utils.ValFromEnv(t, "TF_VAR_domain")},
+		"domain":                           []string{utils.ValFromEnv(t, "DOMAIN")},
 	}
 
 	cloudRun := tft.NewTFBlueprintTest(t, tft.WithVars(vars))
