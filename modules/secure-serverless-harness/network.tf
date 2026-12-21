@@ -23,7 +23,19 @@ locals {
   # Determine where the network(s) should be deployed:
   # - If Shared VPC: Deploy ONE network inside the Network Project.
   # - If NOT Shared VPC: Deploy a network inside EACH Serverless Project.
-  network_projects = var.use_shared_vpc ? { "shared_network" = local.effective_network_project_id } : local.effective_serverless_project_ids
+  network_projects = var.use_shared_vpc ? { "0" = local.effective_network_project_id } : local.effective_serverless_project_ids
+
+  # Manage Shared VPC host mode only when use_shared_vpc is true AND either:
+  # - we are creating the network project, OR
+  # - the caller explicitly opted in via enable_shared_vpc_host = true
+  enable_shared_vpc_host = var.use_shared_vpc && (
+    var.network_project_config.create_project
+    ? true
+    : coalesce(var.network_project_config.enable_shared_vpc_host, false)
+  )
+
+  # Allow skipping DNS policy creation if reusing an existing project that already has one
+  create_dns_policy = var.network_project_config.create_project ? true : coalesce(var.network_project_config.create_dns_policy, true)
 }
 
 module "network" {
@@ -33,7 +45,7 @@ module "network" {
 
   project_id                             = each.value
   network_name                           = local.network_name
-  shared_vpc_host                        = var.use_shared_vpc
+  shared_vpc_host                        = local.enable_shared_vpc_host
   delete_default_internet_gateway_routes = "true"
 
   subnets = [
@@ -102,7 +114,7 @@ resource "google_compute_shared_vpc_service_project" "shared_vpc_attachment" {
 }
 
 resource "google_dns_policy" "default_policy" {
-  for_each = module.network
+  for_each = local.create_dns_policy ? module.network : {}
 
   project                   = each.value.project_id
   name                      = "dns-default-policy"
