@@ -21,8 +21,8 @@ locals {
   effective_network_project_number = (var.network_project_config.create_project && var.use_shared_vpc) ? module.network_project[0].project_number : (var.use_shared_vpc ? data.google_project.existing_network_project[0].number : "")
 
   # Safely generate names only if we are creating VPC SC
-  access_level_name = var.create_vpc_service_controls ? "alp_${local.prefix}members${random_string.random_access_level_suffix[0].result}" : ""
-  perimeter_name    = var.create_vpc_service_controls ? "sp_${local.prefix}perimeter${random_string.random_access_level_suffix[0].result}" : ""
+  access_level_name = var.create_vpc_service_controls ? "alp_${local.prefix}_members_${random_string.random_access_level_suffix[0].result}" : ""
+  perimeter_name    = var.create_vpc_service_controls ? "sp_${local.prefix}_perimeter_${random_string.random_access_level_suffix[0].result}" : ""
 
   # Only use the generated policy ID if both flags are true
   access_context_manager_policy_id = (var.create_access_context_manager_access_policy && var.create_vpc_service_controls) ? google_access_context_manager_access_policy.access_policy[0].id : var.access_context_manager_policy_id
