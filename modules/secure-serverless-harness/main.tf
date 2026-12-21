@@ -23,7 +23,7 @@ locals {
   effective_security_project_id     = var.security_project_config.create ? module.security_project[0].project_id : var.security_project_config.project_id
   effective_security_project_number = var.security_project_config.create ? module.security_project[0].project_number : data.google_project.existing_security_project[0].number
   effective_serverless_project_ids = {
-    for name in var.serverless_project_names :
+    for name in toset(var.serverless_project_names) :
     name => try(var.serverless_projects_config[name].create, true) ? module.serverless_project[name].project_id : var.serverless_projects_config[name].project_id
   }
 
