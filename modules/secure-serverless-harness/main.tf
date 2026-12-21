@@ -81,6 +81,13 @@ resource "google_folder" "fld_serverless" {
   display_name        = var.serverless_folder_suffix == "" ? "fldr-serverless" : "fldr-serverless-${var.serverless_folder_suffix}"
   parent              = var.parent_folder_id == "" ? "organizations/${var.org_id}" : "folders/${var.parent_folder_id}"
   deletion_protection = var.folder_deletion_protection
+
+  depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
+  ]
 }
 
 resource "null_resource" "validate_network_project_config" {
@@ -113,6 +120,13 @@ module "network_project" {
   auto_create_network         = var.auto_create_network
 
   enable_shared_vpc_host_project = true
+
+  depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
+  ]
 }
 
 # Fetch the network project number if we are not creating it, but we are using Shared VPC
@@ -120,6 +134,14 @@ data "google_project" "existing_network_project" {
   count = !var.network_project_config.create_project && var.use_shared_vpc ? 1 : 0
 
   project_id = var.network_project_config.project_id
+
+
+  lifecycle {
+    precondition {
+      condition     = trimspace(var.network_project_config.project_id) != ""
+      error_message = "network_project_config.project_id must be provided when use_shared_vpc is true and network_project_config.create_project is false."
+    }
+  }
 }
 
 resource "null_resource" "validate_security_project_name" {
@@ -151,11 +173,26 @@ module "security_project" {
   disable_services_on_destroy = var.disable_services_on_destroy
   deletion_policy             = var.project_deletion_policy
   auto_create_network         = var.auto_create_network
+
+  depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
+  ]
 }
 
 data "google_project" "existing_security_project" {
-  count      = var.security_project_config.create ? 0 : 1
+  count = var.security_project_config.create ? 0 : 1
+
   project_id = var.security_project_config.project_id
+
+  depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
+  ]
 }
 
 resource "null_resource" "validate_serverless_projects" {
@@ -189,6 +226,13 @@ module "serverless_project" {
 
   disable_services_on_destroy = var.disable_services_on_destroy
   auto_create_network         = var.auto_create_network
+
+  depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
+  ]
 }
 
 
@@ -203,6 +247,10 @@ resource "google_artifact_registry_repository" "repo" {
   kms_key_name  = module.artifact_registry_kms.keys[var.key_name]
 
   depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
     time_sleep.wait_vpc_sc_propagation
   ]
 }
@@ -217,6 +265,10 @@ resource "google_artifact_registry_repository_iam_member" "member" { // TODO add
   member     = "serviceAccount:${each.value.cloud_serverless_service_identity_email}"
 
   depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
     time_sleep.wait_vpc_sc_propagation
   ]
 }
@@ -240,6 +292,10 @@ module "artifact_registry_kms" {
   key_protection_level = var.key_protection_level
 
   depends_on = [
+    null_resource.validate_serverless_folder_config,
+    null_resource.validate_network_project_config,
+    null_resource.validate_security_project_name,
+    null_resource.validate_serverless_projects,
     time_sleep.wait_vpc_sc_propagation,
     time_sleep.wait_service_identity_propagation
   ]
@@ -257,6 +313,9 @@ resource "google_project_service_identity" "artifact_sa" {
 }
 
 resource "time_sleep" "wait_service_identity_propagation" {
-  depends_on      = [google_project_service_identity.artifact_sa]
   create_duration = var.time_to_wait_service_identity_propagation
+
+  depends_on = [
+    google_project_service_identity.artifact_sa
+  ]
 }
