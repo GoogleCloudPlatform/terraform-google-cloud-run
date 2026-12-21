@@ -15,7 +15,10 @@
  */
 
 locals {
-  effective_serverless_folder_id    = var.serverless_folder_config.create ? google_folder.fld_serverless[0].name : var.serverless_folder_config.folder_id
+  raw_serverless_folder_id = trimspace(coalesce(var.serverless_folder_config.folder_id, ""))
+  effective_serverless_folder_id = var.serverless_folder_config.create ? google_folder.fld_serverless[0].name : (
+    local.raw_serverless_folder_id != "" ? "folders/${trimprefix(local.raw_serverless_folder_id, "folders/")}" : ""
+  )
   effective_network_project_id      = (var.network_project_config.create_project && var.use_shared_vpc) ? module.network_project[0].project_id : var.network_project_config.project_id
   effective_security_project_id     = var.security_project_config.create ? module.security_project[0].project_id : var.security_project_config.project_id
   effective_security_project_number = var.security_project_config.create ? module.security_project[0].project_number : data.google_project.existing_security_project[0].number
