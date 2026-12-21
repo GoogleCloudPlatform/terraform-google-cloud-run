@@ -19,7 +19,7 @@ locals {
   effective_serverless_folder_id = var.serverless_folder_config.create ? google_folder.fld_serverless[0].name : (
     local.raw_serverless_folder_id != "" ? "folders/${trimprefix(local.raw_serverless_folder_id, "folders/")}" : ""
   )
-  effective_network_project_id      = (var.network_project_config.create_project && var.use_shared_vpc) ? module.network_project[0].project_id : var.network_project_config.project_id
+  effective_network_project_id      = (var.network_project_config.create && var.use_shared_vpc) ? module.network_project[0].project_id : var.network_project_config.project_id
   effective_security_project_id     = var.security_project_config.create ? module.security_project[0].project_id : var.security_project_config.project_id
   effective_security_project_number = var.security_project_config.create ? module.security_project[0].project_number : data.google_project.existing_security_project[0].number
   effective_serverless_project_ids = {
@@ -28,7 +28,7 @@ locals {
   }
 
   any_project_created = (
-    (var.use_shared_vpc && var.network_project_config.create_project) ||
+    (var.use_shared_vpc && var.network_project_config.create) ||
     var.security_project_config.create ||
     anytrue([for name in var.serverless_project_names : try(var.serverless_projects_config[name].create, true)])
   )
@@ -93,20 +93,20 @@ resource "google_folder" "fld_serverless" {
 resource "null_resource" "validate_network_project_config" {
   lifecycle {
     precondition {
-      condition     = !var.use_shared_vpc || !var.network_project_config.create_project || var.network_project_name != ""
-      error_message = "Network project: If 'use_shared_vpc' is true and 'network_project_config.create_project' is true, 'network_project_name' is required."
+      condition     = !var.use_shared_vpc || !var.network_project_config.create || var.network_project_name != ""
+      error_message = "Network project: If 'use_shared_vpc' is true and 'network_project_config.create' is true, 'network_project_name' is required."
     }
 
     precondition {
-      condition     = !var.use_shared_vpc || var.network_project_config.create_project || var.network_project_config.project_id != ""
-      error_message = "Network project: If 'use_shared_vpc' is true and 'network_project_config.create_project' is false, 'network_project_config.project_id' is required."
+      condition     = !var.use_shared_vpc || var.network_project_config.create || var.network_project_config.project_id != ""
+      error_message = "Network project: If 'use_shared_vpc' is true and 'network_project_config.create' is false, 'network_project_config.project_id' is required."
     }
   }
 }
 module "network_project" {
   source  = "terraform-google-modules/project-factory/google"
   version = "~> 18.4"
-  count   = var.use_shared_vpc && var.network_project_config.create_project ? 1 : 0
+  count   = var.use_shared_vpc && var.network_project_config.create ? 1 : 0
 
   random_project_id = "true"
   activate_apis     = local.network_apis
@@ -131,7 +131,7 @@ module "network_project" {
 
 # Fetch the network project number if we are not creating it, but we are using Shared VPC
 data "google_project" "existing_network_project" {
-  count = !var.network_project_config.create_project && var.use_shared_vpc ? 1 : 0
+  count = !var.network_project_config.create && var.use_shared_vpc ? 1 : 0
 
   project_id = var.network_project_config.project_id
 
@@ -139,7 +139,7 @@ data "google_project" "existing_network_project" {
   lifecycle {
     precondition {
       condition     = trimspace(var.network_project_config.project_id) != ""
-      error_message = "network_project_config.project_id must be provided when use_shared_vpc is true and network_project_config.create_project is false."
+      error_message = "network_project_config.project_id must be provided when use_shared_vpc is true and network_project_config.create is false."
     }
   }
 }
@@ -255,7 +255,7 @@ resource "google_artifact_registry_repository" "repo" {
   ]
 }
 
-resource "google_artifact_registry_repository_iam_member" "member" { // TODO add version when the project is provided
+resource "google_artifact_registry_repository_iam_member" "member" {
   for_each = var.base_serverless_api == "run.googleapis.com" ? module.serverless_project : {}
 
   project    = local.effective_security_project_id

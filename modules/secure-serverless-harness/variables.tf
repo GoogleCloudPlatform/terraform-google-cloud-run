@@ -46,7 +46,7 @@ variable "use_shared_vpc" {
 }
 
 variable "network_project_name" {
-  description = "The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create_project' is true."
+  description = "The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create' is true."
   type        = string
   default     = ""
 }
@@ -61,12 +61,13 @@ variable "network_project_config" {
     - `create_dns_policy`: (Optional) Whether to create the 'dns-default-policy' Cloud DNS policy in the network project. Defaults to true. Set to false when 'create_project' is false if a policy with that name already exists.
   EOT
   type = object({
-    create_project         = optional(bool, true)
+    create                 = optional(bool, true)
     project_id             = optional(string, "")
     enable_shared_vpc_host = optional(bool)
     create_dns_policy      = optional(bool, true)
   })
-  default = {}
+  default  = {}
+  nullable = false
 }
 
 variable "security_project_name" {
@@ -81,7 +82,8 @@ variable "security_project_config" {
     create     = optional(bool, true)
     project_id = optional(string, "")
   })
-  default = {}
+  default  = {}
+  nullable = false
 
   validation {
     condition     = var.security_project_config.create || var.security_project_config.project_id != ""
@@ -100,7 +102,8 @@ variable "serverless_projects_config" {
     create     = optional(bool, true)
     project_id = optional(string, "")
   }))
-  default = {}
+  default  = {}
+  nullable = false
 
   validation {
     condition     = alltrue([for k, v in var.serverless_projects_config : v.create || v.project_id != ""])
@@ -137,7 +140,8 @@ variable "serverless_folder_config" {
     create    = optional(bool, true)
     folder_id = optional(string, "")
   })
-  default = {}
+  default  = {}
+  nullable = false
 }
 
 variable "serverless_folder_suffix" {

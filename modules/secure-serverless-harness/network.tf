@@ -29,13 +29,13 @@ locals {
   # - we are creating the network project, OR
   # - the caller explicitly opted in via enable_shared_vpc_host = true
   enable_shared_vpc_host = var.use_shared_vpc && (
-    var.network_project_config.create_project
+    var.network_project_config.create
     ? true
     : coalesce(var.network_project_config.enable_shared_vpc_host, false)
   )
 
   # Allow skipping DNS policy creation if reusing an existing project that already has one
-  create_dns_policy = var.network_project_config.create_project ? true : coalesce(var.network_project_config.create_dns_policy, true)
+  create_dns_policy = var.network_project_config.create ? true : coalesce(var.network_project_config.create_dns_policy, true)
 }
 
 module "network" {

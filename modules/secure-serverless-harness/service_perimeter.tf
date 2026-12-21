@@ -18,7 +18,7 @@ locals {
   prefix = "secure_cloud_run"
 
   # We calculate the network project number to use in the perimeter resource
-  effective_network_project_number = (var.network_project_config.create_project && var.use_shared_vpc) ? module.network_project[0].project_number : (var.use_shared_vpc ? data.google_project.existing_network_project[0].number : "")
+  effective_network_project_number = (var.network_project_config.create && var.use_shared_vpc) ? module.network_project[0].project_number : (var.use_shared_vpc ? data.google_project.existing_network_project[0].number : "")
 
   # Safely generate names only if we are creating VPC SC
   access_level_name = var.create_vpc_service_controls ? "alp_${local.prefix}_members_${random_string.random_access_level_suffix[0].result}" : ""

@@ -77,7 +77,7 @@ spec:
         varType: bool
         defaultValue: false
       - name: network_project_name
-        description: The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create_project' is true.
+        description: The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create' is true.
         varType: string
         defaultValue: ""
       - name: network_project_config
