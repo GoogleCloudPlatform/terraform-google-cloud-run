@@ -26,6 +26,11 @@ data "google_project" "existing_project" {
   project_id = var.project_id
 }
 
+moved {
+  from = module.serverless_project
+  to   = module.serverless_project[0]
+}
+
 module "serverless_project" {
   source  = "terraform-google-modules/project-factory/google"
   version = "~> 18.4"
