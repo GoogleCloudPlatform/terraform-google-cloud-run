@@ -24,6 +24,13 @@ data "google_project" "existing_project" {
   count = var.create_project ? 0 : 1
 
   project_id = var.project_id
+
+  lifecycle {
+    precondition {
+      condition     = trimspace(var.project_id) != ""
+      error_message = "project_id must be provided when create_project is false."
+    }
+  }
 }
 
 moved {

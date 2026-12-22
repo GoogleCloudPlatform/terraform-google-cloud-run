@@ -135,7 +135,6 @@ data "google_project" "existing_network_project" {
 
   project_id = var.network_project_config.project_id
 
-
   lifecycle {
     precondition {
       condition     = trimspace(var.network_project_config.project_id) != ""
