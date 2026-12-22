@@ -295,7 +295,7 @@ spec:
       - name: access_context_manager_policy_id
         description: Access Context Manager ID.
       - name: access_level_members
-        description: A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') required to be added to the VPC Service Controls Access Level.
+        description: A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') or Users (prefixed with 'user:') required to be added to the VPC Service Controls Access Level.
       - name: artifact_registry_key
         description: Artifact Registry KMS Key.
       - name: artifact_registry_repository_id

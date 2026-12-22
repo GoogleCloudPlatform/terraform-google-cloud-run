@@ -169,7 +169,7 @@ gcloud services enable \
 | Name | Description |
 |------|-------------|
 | access\_context\_manager\_policy\_id | Access Context Manager ID. |
-| access\_level\_members | A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') required to be added to the VPC Service Controls Access Level. |
+| access\_level\_members | A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') or Users (prefixed with 'user:') required to be added to the VPC Service Controls Access Level. |
 | artifact\_registry\_key | Artifact Registry KMS Key. |
 | artifact\_registry\_repository\_id | The Artifact Registry Repository full identifier where the images should be stored. |
 | artifact\_registry\_repository\_name | The Artifact Registry Repository last part of the repository name where the images should be stored. |

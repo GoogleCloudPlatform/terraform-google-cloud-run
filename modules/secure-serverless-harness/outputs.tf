@@ -169,5 +169,5 @@ output "artifact_registry_key" {
 
 output "access_level_members" {
   value       = local.access_level_members
-  description = "A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') required to be added to the VPC Service Controls Access Level."
+  description = "A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') or Users (prefixed with 'user:') required to be added to the VPC Service Controls Access Level."
 }
