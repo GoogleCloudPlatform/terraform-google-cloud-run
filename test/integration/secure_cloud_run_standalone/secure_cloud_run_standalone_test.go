@@ -37,15 +37,15 @@ func GetLastSplitElement(value string, sep string) string {
 }
 
 func getPolicyID(t *testing.T, orgID string) string {
-	filter := fmt.Sprintf("parent:organizations/%s", orgID)
+	filter := fmt.Sprintf("parent:organizations/%s AND NOT scopes:*", orgID)
 	t.Log("Getting Access Policy id.")
 	id := gcloud.Runf(t, "access-context-manager policies list --organization %s --filter %s --quiet", orgID, filter).Array()
 	if len(id) == 0 {
 		t.Log("Access Policy does not exists.")
-		return ""
+		return "0"
 	}
 	acmD := GetLastSplitElement(id[0].Get("name").String(), "/")
-	t.Logf("Access Policy successfuly retrieved %s.", acmD)
+	t.Logf("Access Policy successfully retrieved %s.", acmD)
 	return acmD
 }
 
