@@ -61,7 +61,6 @@ func TestSecureCloudRun(t *testing.T) {
 	policyID := getPolicyID(t, orgID)
 	vars := map[string]interface{}{
 		"access_context_manager_policy_id": policyID,
-		"domain":                           []string{utils.ValFromEnv(t, "DOMAIN")},
 	}
 	secure_cloud_run := tft.NewTFBlueprintTest(t, tft.WithVars(vars))
 
