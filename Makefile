@@ -38,7 +38,7 @@ docker_swap_examples:
 	docker run --rm -it \
 		-v $(CURDIR):/workspace \
 		$(REGISTRY_URL)/${DOCKER_IMAGE_DEVELOPER_TOOLS}:${DOCKER_TAG_VERSION_DEVELOPER_TOOLS} \
-		module-swapper
+		/bin/bash -c 'module-swapper'
 
 # Restore local refs to upstream registry refs
 .PHONY: docker_restore_examples
@@ -46,7 +46,7 @@ docker_restore_examples:
 	docker run --rm -it \
 		-v $(CURDIR):/workspace \
 		$(REGISTRY_URL)/${DOCKER_IMAGE_DEVELOPER_TOOLS}:${DOCKER_TAG_VERSION_DEVELOPER_TOOLS} \
-		module-swapper -restore && terraform fmt -recursive
+		/bin/bash -c 'module-swapper -restore && terraform fmt -recursive'
 
 # Generate documentation
 .PHONY: docker_generate_docs
