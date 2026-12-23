@@ -668,6 +668,17 @@ Copy the content of the files from the following examples:
  * limitations under the License.
  */
 
+resource "null_resource" "validate_serverless_domains" {
+  count = var.enable_cloud_run ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = length(var.serverless_domains) > 0
+      error_message = "The 'serverless_domains' variable must contain at least one domain when 'enable_cloud_run' is true."
+    }
+  }
+}
+
 module "secure_cloud_run" {
   source  = "GoogleCloudPlatform/cloud-run/google//modules/secure-cloud-run"
   version = "~> 0.37"
@@ -853,6 +864,10 @@ terraform {
     google-beta = {
       source  = "hashicorp/google-beta"
       version = ">= 6, < 9"
+    }
+    null = {
+      source  = "hashicorp/null"
+      version = "~> 3.0"
     }
   }
 }
