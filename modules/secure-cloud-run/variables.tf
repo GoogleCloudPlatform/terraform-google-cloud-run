@@ -326,3 +326,8 @@ variable "ports" {
   }
 }
 
+variable "enable_org_policies" {
+  description = "if the Serverless related Organization Policies should be enable. Set to `false` if your governance process restricts who can set the Organization policies in your Organization. You will need to enable them."
+  type        = bool
+  default     = true
+}

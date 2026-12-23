@@ -25,7 +25,7 @@ module "service_account" {
 
 module "cloud_run" {
   source  = "GoogleCloudPlatform/cloud-run/google"
-  version = "~> 0.34"
+  version = "~> 0.36"
 
   service_name          = "ci-cloud-run-sc"
   project_id            = var.project_id

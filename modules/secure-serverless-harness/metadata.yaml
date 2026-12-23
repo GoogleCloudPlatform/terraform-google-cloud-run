@@ -64,26 +64,70 @@ spec:
         description: This variable will enable Cloud Function or Cloud Run specific resources. Cloud Run API will be used for the terraform-google-cloud-run repository while Cloud Function API will be used in the terraform-google-cloud-functions repository. It supports only run.googleapis.com or cloudfunctions.googleapis.com
         varType: string
         required: true
-      - name: security_project_name
-        description: The name to give the security project.
+      - name: vpc_name
+        description: The name of the network.
         varType: string
         required: true
-      - name: security_project_extra_apis
-        description: The extra APIs to be enabled during security project creation.
-        varType: list(string)
-        defaultValue: []
+      - name: subnet_ip
+        description: The CDIR IP range of the subnetwork.
+        varType: string
+        required: true
+      - name: use_shared_vpc
+        description: Defines if the network created will be a single or shared vpc.
+        varType: bool
+        defaultValue: false
       - name: network_project_name
-        description: The name to give the shared vpc project.
+        description: The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create' is true.
         varType: string
         defaultValue: ""
-      - name: network_project_extra_apis
-        description: The extra APIs to be enabled during network project creation.
-        varType: list(string)
-        defaultValue: []
+      - name: network_project_config
+        description: |
+          Configuration for the network project. If 'use_shared_vpc' is true and 'create' is false, 'project_id' is required. If 'use_shared_vpc' is false, nothing is required.
+
+          When 'create' is false, the module still creates a new VPC, subnet, fixed-name firewall rules, PSC resources, and attaches the serverless projects as Shared VPC service projects (when 'use_shared_vpc' is true). The existing project should therefore be a dedicated/empty project or have no conflicting resource names.
+
+          - `enable_shared_vpc_host`: (Optional) Whether to manage Shared VPC host mode on the network project when 'use_shared_vpc' is true. Always true when 'create' is true; defaults to false when 'create' is false to avoid disabling Shared VPC host mode on a pre-existing host project during destroy. Set to true only if reusing an existing project that is not yet a Shared VPC host.
+          - `create_dns_policy`: (Optional) Whether to create the 'dns-default-policy' Cloud DNS policy in the network project. Defaults to true. Set to false when 'create' is false if a policy with that name already exists.
+        varType: |-
+          object({
+              create                 = optional(bool, true)
+              project_id             = optional(string, "")
+              enable_shared_vpc_host = optional(bool)
+              create_dns_policy      = optional(bool, true)
+            })
+        defaultValue: {}
+      - name: security_project_name
+        description: The name to give the security project. Required if 'security_project_config.create' is true.
+        varType: string
+        defaultValue: ""
+      - name: security_project_config
+        description: Configuration for the security project. If 'create' is false, 'project_id' must be provided.
+        varType: |-
+          object({
+              create     = optional(bool, true)
+              project_id = optional(string, "")
+            })
+        defaultValue: {}
       - name: serverless_project_names
         description: The name to give the Cloud Serverless project.
         varType: list(string)
         required: true
+      - name: serverless_projects_config
+        description: Map of configurations for the serverless projects. Keys must match names in 'serverless_project_names'. If 'create' is false, 'project_id' must be provided.
+        varType: |-
+          map(object({
+              create     = optional(bool, true)
+              project_id = optional(string, "")
+            }))
+        defaultValue: {}
+      - name: security_project_extra_apis
+        description: The extra APIs to be enabled during security project creation.
+        varType: list(string)
+        defaultValue: []
+      - name: network_project_extra_apis
+        description: The extra APIs to be enabled during network project creation.
+        varType: list(string)
+        defaultValue: []
       - name: serverless_project_extra_apis
         description: The extra APIs to be enabled during serverless projects creation.
         varType: map(list(string))
@@ -92,6 +136,14 @@ spec:
         description: The organization ID.
         varType: string
         required: true
+      - name: serverless_folder_config
+        description: Configuration for the serverless folder. If 'create' is false and any project is being created, 'folder_id' must be provided.
+        varType: |-
+          object({
+              create    = optional(bool, true)
+              folder_id = optional(string, "")
+            })
+        defaultValue: {}
       - name: serverless_folder_suffix
         description: The suffix to be concat in the Serverless folder name fldr-serverless-<SUFFIX>.
         varType: string
@@ -107,10 +159,10 @@ spec:
         description: Defines if Access Context Manager will be created by Terraform.
         varType: bool
         defaultValue: false
-      - name: use_shared_vpc
-        description: Defines if the network created will be a single or shared vpc.
+      - name: create_vpc_service_controls
+        description: Flag to enable or disable the creation of VPC Service Controls resources.
         varType: bool
-        defaultValue: false
+        defaultValue: true
       - name: access_level_members
         description: The list of additional members who will be in the access level.
         varType: list(string)
@@ -149,14 +201,6 @@ spec:
         defaultValue: []
       - name: region
         description: The region in which the subnetwork will be created.
-        varType: string
-        required: true
-      - name: vpc_name
-        description: The name of the network.
-        varType: string
-        required: true
-      - name: subnet_ip
-        description: The CDIR IP range of the subnetwork.
         varType: string
         required: true
       - name: private_service_connect_ip
@@ -250,6 +294,8 @@ spec:
     outputs:
       - name: access_context_manager_policy_id
         description: Access Context Manager ID.
+      - name: access_level_members
+        description: A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') or Users (prefixed with 'user:') required to be added to the VPC Service Controls Access Level.
       - name: artifact_registry_key
         description: Artifact Registry KMS Key.
       - name: artifact_registry_repository_id
@@ -286,13 +332,13 @@ spec:
     roles:
       - level: Project
         roles:
-          - roles/run.admin
-          - roles/iam.serviceAccountAdmin
           - roles/artifactregistry.admin
-          - roles/iam.serviceAccountUser
-          - roles/serviceusage.serviceUsageViewer
           - roles/cloudkms.admin
+          - roles/iam.serviceAccountAdmin
+          - roles/iam.serviceAccountUser
           - roles/resourcemanager.projectIamAdmin
+          - roles/run.admin
+          - roles/serviceusage.serviceUsageViewer
     services:
       - accesscontextmanager.googleapis.com
       - cloudbilling.googleapis.com
@@ -310,6 +356,8 @@ spec:
         version: ">= 6, < 9"
       - source: hashicorp/google-beta
         version: ">= 6, < 9"
+      - source: hashicorp/null
+        version: ~> 3.0
       - source: hashicorp/random
         version: < 4.0
       - source: hashicorp/time

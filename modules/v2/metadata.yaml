@@ -745,13 +745,13 @@ spec:
     roles:
       - level: Project
         roles:
-          - roles/resourcemanager.projectIamAdmin
-          - roles/compute.viewer
-          - roles/iap.admin
           - roles/artifactregistry.reader
-          - roles/run.admin
+          - roles/compute.viewer
           - roles/iam.serviceAccountAdmin
           - roles/iam.serviceAccountUser
+          - roles/iap.admin
+          - roles/resourcemanager.projectIamAdmin
+          - roles/run.admin
           - roles/serviceusage.serviceUsageViewer
     services:
       - cloudresourcemanager.googleapis.com

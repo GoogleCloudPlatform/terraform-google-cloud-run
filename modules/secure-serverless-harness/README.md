@@ -45,6 +45,72 @@ module "secure_cloud_run_harness" {
 }
 ```
 
+## Required APIs (When Reusing Existing Projects)
+
+When creating new projects (`create = true`), Terraform automatically enables the required APIs. If you are reusing existing projects (`create = false`), you must ensure the following APIs are enabled on each corresponding project before running `terraform apply`.
+
+### 1. Network Project *(required only when `use_shared_vpc = true`)*
+- `vpcaccess.googleapis.com`
+- `compute.googleapis.com`
+- `dns.googleapis.com`
+- `servicenetworking.googleapis.com`
+
+### 2. Security Project
+- `cloudkms.googleapis.com`
+- `artifactregistry.googleapis.com`
+
+### 3. Serverless Project(s)
+- `vpcaccess.googleapis.com`
+- `compute.googleapis.com`
+- `container.googleapis.com`
+- `artifactregistry.googleapis.com`
+- `run.googleapis.com`
+- `cloudkms.googleapis.com`
+- `dns.googleapis.com`
+- `servicenetworking.googleapis.com`
+
+> **Note on Extra APIs:** If you configure any additional APIs via `network_project_extra_apis`, `security_project_extra_apis`, or `serverless_project_extra_apis` (or a custom `base_serverless_api`), you must also manually enable those extra APIs on the corresponding existing project(s).
+
+### Enabling APIs with `gcloud`
+
+Replace `<NETWORK_PROJECT_ID>`, `<SECURITY_PROJECT_ID>`, and `<SERVERLESS_PROJECT_ID>` with your actual project IDs.
+
+**Network Project:**
+
+```bash
+gcloud services enable \
+  vpcaccess.googleapis.com \
+  compute.googleapis.com \
+  dns.googleapis.com \
+  servicenetworking.googleapis.com \
+  --project="<NETWORK_PROJECT_ID>"
+```
+
+**Security Project:**
+
+```bash
+gcloud services enable \
+  cloudkms.googleapis.com \
+  artifactregistry.googleapis.com \
+  --project="<SECURITY_PROJECT_ID>"
+```
+
+**Serverless Project(s)** *(run for each existing serverless project)*:
+
+```bash
+gcloud services enable \
+  vpcaccess.googleapis.com \
+  compute.googleapis.com \
+  container.googleapis.com \
+  artifactregistry.googleapis.com \
+  run.googleapis.com \
+  cloudkms.googleapis.com \
+  dns.googleapis.com \
+  servicenetworking.googleapis.com \
+  --project="<SERVERLESS_PROJECT_ID>"
+```
+
+
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Inputs
 
@@ -59,6 +125,7 @@ module "secure_cloud_run_harness" {
 | base\_serverless\_api | This variable will enable Cloud Function or Cloud Run specific resources. Cloud Run API will be used for the terraform-google-cloud-run repository while Cloud Function API will be used in the terraform-google-cloud-functions repository. It supports only run.googleapis.com or cloudfunctions.googleapis.com | `string` | n/a | yes |
 | billing\_account | The ID of the billing account to associate this project with. | `string` | n/a | yes |
 | create\_access\_context\_manager\_access\_policy | Defines if Access Context Manager will be created by Terraform. | `bool` | `false` | no |
+| create\_vpc\_service\_controls | Flag to enable or disable the creation of VPC Service Controls resources. | `bool` | `true` | no |
 | decrypters | List of comma-separated owners for each key declared in set\_decrypters\_for. | `list(string)` | `[]` | no |
 | disable\_services\_on\_destroy | Whether project services will be disabled when the resources are destroyed | `bool` | `false` | no |
 | dns\_enable\_inbound\_forwarding | Toggle inbound query forwarding for VPC DNS. | `bool` | `true` | no |
@@ -72,8 +139,9 @@ module "secure_cloud_run_harness" {
 | key\_rotation\_period | Period of key rotation in seconds. Default value is equivalent to 30 days. | `string` | `"2592000s"` | no |
 | keyring\_name | Keyring name. | `string` | n/a | yes |
 | location | The location where resources are going to be deployed. | `string` | n/a | yes |
+| network\_project\_config | Configuration for the network project. If 'use\_shared\_vpc' is true and 'create' is false, 'project\_id' is required. If 'use\_shared\_vpc' is false, nothing is required.<br><br>When 'create' is false, the module still creates a new VPC, subnet, fixed-name firewall rules, PSC resources, and attaches the serverless projects as Shared VPC service projects (when 'use\_shared\_vpc' is true). The existing project should therefore be a dedicated/empty project or have no conflicting resource names.<br><br>- `enable_shared_vpc_host`: (Optional) Whether to manage Shared VPC host mode on the network project when 'use\_shared\_vpc' is true. Always true when 'create' is true; defaults to false when 'create' is false to avoid disabling Shared VPC host mode on a pre-existing host project during destroy. Set to true only if reusing an existing project that is not yet a Shared VPC host.<br>- `create_dns_policy`: (Optional) Whether to create the 'dns-default-policy' Cloud DNS policy in the network project. Defaults to true. Set to false when 'create' is false if a policy with that name already exists. | <pre>object({<br>    create                 = optional(bool, true)<br>    project_id             = optional(string, "")<br>    enable_shared_vpc_host = optional(bool)<br>    create_dns_policy      = optional(bool, true)<br>  })</pre> | `{}` | no |
 | network\_project\_extra\_apis | The extra APIs to be enabled during network project creation. | `list(string)` | `[]` | no |
-| network\_project\_name | The name to give the shared vpc project. | `string` | `""` | no |
+| network\_project\_name | The name to give the shared vpc project. Required if 'use\_shared\_vpc' is true and 'network\_project\_config.create' is true. | `string` | `""` | no |
 | org\_id | The organization ID. | `string` | n/a | yes |
 | owners | List of comma-separated owners for each key declared in set\_owners\_for. | `list(string)` | `[]` | no |
 | parent\_folder\_id | The ID of a folder to host the infrastructure created in this module. | `string` | `""` | no |
@@ -81,11 +149,14 @@ module "secure_cloud_run_harness" {
 | private\_service\_connect\_ip | The internal IP to be used for the private service connect. | `string` | n/a | yes |
 | project\_deletion\_policy | The deletion policy for the project created. | `string` | `"PREVENT"` | no |
 | region | The region in which the subnetwork will be created. | `string` | n/a | yes |
+| security\_project\_config | Configuration for the security project. If 'create' is false, 'project\_id' must be provided. | <pre>object({<br>    create     = optional(bool, true)<br>    project_id = optional(string, "")<br>  })</pre> | `{}` | no |
 | security\_project\_extra\_apis | The extra APIs to be enabled during security project creation. | `list(string)` | `[]` | no |
-| security\_project\_name | The name to give the security project. | `string` | n/a | yes |
+| security\_project\_name | The name to give the security project. Required if 'security\_project\_config.create' is true. | `string` | `""` | no |
+| serverless\_folder\_config | Configuration for the serverless folder. If 'create' is false and any project is being created, 'folder\_id' must be provided. | <pre>object({<br>    create    = optional(bool, true)<br>    folder_id = optional(string, "")<br>  })</pre> | `{}` | no |
 | serverless\_folder\_suffix | The suffix to be concat in the Serverless folder name fldr-serverless-<SUFFIX>. | `string` | `""` | no |
 | serverless\_project\_extra\_apis | The extra APIs to be enabled during serverless projects creation. | `map(list(string))` | `{}` | no |
 | serverless\_project\_names | The name to give the Cloud Serverless project. | `list(string)` | n/a | yes |
+| serverless\_projects\_config | Map of configurations for the serverless projects. Keys must match names in 'serverless\_project\_names'. If 'create' is false, 'project\_id' must be provided. | <pre>map(object({<br>    create     = optional(bool, true)<br>    project_id = optional(string, "")<br>  }))</pre> | `{}` | no |
 | service\_account\_project\_roles | Common roles to apply to the Cloud Serverless service account in the serverless project. | `map(list(string))` | `{}` | no |
 | subnet\_ip | The CDIR IP range of the subnetwork. | `string` | n/a | yes |
 | time\_to\_wait\_service\_identity\_propagation | The time to wait for service identity propagation. | `string` | `"180s"` | no |
@@ -98,6 +169,7 @@ module "secure_cloud_run_harness" {
 | Name | Description |
 |------|-------------|
 | access\_context\_manager\_policy\_id | Access Context Manager ID. |
+| access\_level\_members | A comprehensive list of Service Account emails (prefixed with 'serviceAccount:') or Users (prefixed with 'user:') required to be added to the VPC Service Controls Access Level. |
 | artifact\_registry\_key | Artifact Registry KMS Key. |
 | artifact\_registry\_repository\_id | The Artifact Registry Repository full identifier where the images should be stored. |
 | artifact\_registry\_repository\_name | The Artifact Registry Repository last part of the repository name where the images should be stored. |

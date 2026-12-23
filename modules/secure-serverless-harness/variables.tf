@@ -29,9 +29,86 @@ variable "base_serverless_api" {
   }
 }
 
-variable "security_project_name" {
-  description = "The name to give the security project."
+variable "vpc_name" {
+  description = "The name of the network."
   type        = string
+}
+
+variable "subnet_ip" {
+  description = "The CDIR IP range of the subnetwork."
+  type        = string
+}
+
+variable "use_shared_vpc" {
+  description = "Defines if the network created will be a single or shared vpc."
+  type        = bool
+  default     = false
+}
+
+variable "network_project_name" {
+  description = "The name to give the shared vpc project. Required if 'use_shared_vpc' is true and 'network_project_config.create' is true."
+  type        = string
+  default     = ""
+}
+
+variable "network_project_config" {
+  description = <<-EOT
+    Configuration for the network project. If 'use_shared_vpc' is true and 'create' is false, 'project_id' is required. If 'use_shared_vpc' is false, nothing is required.
+
+    When 'create' is false, the module still creates a new VPC, subnet, fixed-name firewall rules, PSC resources, and attaches the serverless projects as Shared VPC service projects (when 'use_shared_vpc' is true). The existing project should therefore be a dedicated/empty project or have no conflicting resource names.
+
+    - `enable_shared_vpc_host`: (Optional) Whether to manage Shared VPC host mode on the network project when 'use_shared_vpc' is true. Always true when 'create' is true; defaults to false when 'create' is false to avoid disabling Shared VPC host mode on a pre-existing host project during destroy. Set to true only if reusing an existing project that is not yet a Shared VPC host.
+    - `create_dns_policy`: (Optional) Whether to create the 'dns-default-policy' Cloud DNS policy in the network project. Defaults to true. Set to false when 'create' is false if a policy with that name already exists.
+  EOT
+  type = object({
+    create                 = optional(bool, true)
+    project_id             = optional(string, "")
+    enable_shared_vpc_host = optional(bool)
+    create_dns_policy      = optional(bool, true)
+  })
+  default  = {}
+  nullable = false
+}
+
+variable "security_project_name" {
+  description = "The name to give the security project. Required if 'security_project_config.create' is true."
+  type        = string
+  default     = ""
+}
+
+variable "security_project_config" {
+  description = "Configuration for the security project. If 'create' is false, 'project_id' must be provided."
+  type = object({
+    create     = optional(bool, true)
+    project_id = optional(string, "")
+  })
+  default  = {}
+  nullable = false
+
+  validation {
+    condition     = var.security_project_config.create || var.security_project_config.project_id != ""
+    error_message = "Security project: If 'create' is false, 'project_id' is required."
+  }
+}
+
+variable "serverless_project_names" {
+  description = "The name to give the Cloud Serverless project."
+  type        = list(string)
+}
+
+variable "serverless_projects_config" {
+  description = "Map of configurations for the serverless projects. Keys must match names in 'serverless_project_names'. If 'create' is false, 'project_id' must be provided."
+  type = map(object({
+    create     = optional(bool, true)
+    project_id = optional(string, "")
+  }))
+  default  = {}
+  nullable = false
+
+  validation {
+    condition     = alltrue([for k, v in var.serverless_projects_config : v.create || v.project_id != ""])
+    error_message = "Serverless projects: If 'create' is false, 'project_id' is required."
+  }
 }
 
 variable "security_project_extra_apis" {
@@ -40,21 +117,10 @@ variable "security_project_extra_apis" {
   default     = []
 }
 
-variable "network_project_name" {
-  description = "The name to give the shared vpc project."
-  type        = string
-  default     = ""
-}
-
 variable "network_project_extra_apis" {
   description = "The extra APIs to be enabled during network project creation."
   type        = list(string)
   default     = []
-}
-
-variable "serverless_project_names" {
-  description = "The name to give the Cloud Serverless project."
-  type        = list(string)
 }
 
 variable "serverless_project_extra_apis" {
@@ -66,6 +132,16 @@ variable "serverless_project_extra_apis" {
 variable "org_id" {
   description = "The organization ID."
   type        = string
+}
+
+variable "serverless_folder_config" {
+  description = "Configuration for the serverless folder. If 'create' is false and any project is being created, 'folder_id' must be provided."
+  type = object({
+    create    = optional(bool, true)
+    folder_id = optional(string, "")
+  })
+  default  = {}
+  nullable = false
 }
 
 variable "serverless_folder_suffix" {
@@ -92,10 +168,10 @@ variable "create_access_context_manager_access_policy" {
   default     = false
 }
 
-variable "use_shared_vpc" {
-  description = "Defines if the network created will be a single or shared vpc."
+variable "create_vpc_service_controls" {
+  description = "Flag to enable or disable the creation of VPC Service Controls resources."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "access_level_members" {
@@ -123,16 +199,6 @@ variable "ingress_policies" {
 
 variable "region" {
   description = "The region in which the subnetwork will be created."
-  type        = string
-}
-
-variable "vpc_name" {
-  description = "The name of the network."
-  type        = string
-}
-
-variable "subnet_ip" {
-  description = "The CDIR IP range of the subnetwork."
   type        = string
 }
 
