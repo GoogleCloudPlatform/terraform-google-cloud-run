@@ -1,6 +1,6 @@
 # Deployment of Secure Cloud Run on top of Terraform Example Foundation
 
-This document presents an example deployment of the [Secure Cloud Run](../../../modules/secure-cloud-run/README.md) module on top of the [Terraform Example Foundation](https://github.com/terraform-google-modules/terraform-example-foundation)
+This document presents an example deployment of the [Secure Cloud Run](../modules/secure-cloud-run/README.md) module on top of the [Terraform Example Foundation](https://github.com/terraform-google-modules/terraform-example-foundation)
 
 The deployment will:
 
@@ -552,7 +552,7 @@ git push
 
 ## 1-org Deployment
 
-### Add projects to VPC Service Controls Egress rules in 1-org if using Cloud Build
+### Add projects to VPC Service Controls Ingress rules in 1-org if using Cloud Build
 
 Get the project numbers:
 
@@ -572,9 +572,9 @@ Add the project numbers in the `gcp-org/envs/shared/terraform.tfvars` file in st
 
 ```hcl
 app_infra_target_project_numbers = [
- <SERVERLESS_PROJECT_NUMBER>,
- <SERVERLESS_SECURITY_PROJECT_NUMBER>,
- ...
+ "<SERVERLESS_PROJECT_NUMBER>",
+ "<SERVERLESS_SECURITY_PROJECT_NUMBER>",
+ # ...
 ]
 ```
 
