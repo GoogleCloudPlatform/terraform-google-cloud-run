@@ -12,14 +12,34 @@ The deployment will:
 
 ## Requirements
 
-- Terraform Example Foundation version v8.0.0 or later deployed up to step 5-app-infra
+- Terraform Example Foundation version v8.0.0 or later deployed up to step `5-app-infra`(`bu1-example-app`)
+
+We consider this layout after an initial deployment of the Terraform Example Foundation:
+
+```text
+deployment-directory/
+└── bu1-example-app
+└── gcp-bootstrap
+└── gcp-environments
+└── gcp-networks
+└── gcp-org
+└── gcp-projects
+```
 
 ## 4-projects deployment
 
 ### Enable `serviceusage.googleapis.com` API in the App Infra Pipeline project
 
-Edit file `gcp-projects/business_unit_1/shared/shared.auto.tfvars` and append `serviceusage.googleapis.com` to the list of additional APIs
-to enable in the App Infra Pipeline project.
+Go to `gcp-projects` and checkout the `production` branch:
+
+```sh
+cd gcp-projects
+
+git checkout production
+```
+
+Edit file `gcp-projects/business_unit_1/shared/shared.auto.tfvars`. If the variable `activate_apis` does not exist add it to the file.
+Append `serviceusage.googleapis.com` to the list of additional APIs to enable in the App Infra Pipeline project.
 
 ```hcl
 activate_apis = [
@@ -105,9 +125,11 @@ module "serverless_project" {
       "roles/iam.viewer",
       "roles/compute.securityAdmin",
       "roles/artifactregistry.reader",
-      "roles/iam.devOps",
+      "roles/serviceusage.serviceUsageAdmin",
+      "roles/iam.serviceAccountAdmin",
+      "roles/iam.serviceAccountUser",
       "roles/resourcemanager.projectIamAdmin",
-      "roles/compute.editor",
+      "roles/compute.loadBalancerAdmin",
       "roles/vpcaccess.admin",
     ]
   }
@@ -122,6 +144,7 @@ module "serverless_project" {
     "dns.googleapis.com",
     "servicenetworking.googleapis.com",
     "serviceusage.googleapis.com",
+    "networkconnectivity.googleapis.com",
   ]
 
   activate_api_identities = [
@@ -156,13 +179,6 @@ module "serverless_project" {
   business_code     = var.business_code
 }
 
-# Provisions the Cloud Storage service agent before first use
-data "google_storage_project_service_account" "gcs_account_serverless" {
-  count = var.enable_cloud_run ? 1 : 0
-
-  project = module.serverless_project[0].project_id
-}
-
 module "security_project" {
   source = "../single_project"
   count  = var.enable_cloud_run ? 1 : 0
@@ -183,10 +199,8 @@ module "security_project" {
 
   sa_roles = {
     "${var.business_code}-example-app" = [
-      "roles/compute.securityAdmin",
       "roles/cloudkms.admin",
-      "roles/iam.devOps",
-      "roles/resourcemanager.projectIamAdmin",
+      "roles/resourcemanager.projectIamAdmin", # Only needed if setting optional "groups' variable
     ]
   }
 
@@ -248,13 +262,13 @@ module "cloud_run_harness" {
   access_level_members                        = []
   key_name                                    = local.serverless_key_name
   keyring_name                                = local.serverless_keyring_name
-  prevent_destroy                             = false
+  prevent_destroy                             = var.cloud_run_kms_prevent_destroy
   artifact_registry_repository_name           = local.repository_name
   egress_policies                             = []
   ingress_policies                            = []
   base_serverless_api                         = "run.googleapis.com"
-  project_deletion_policy                     = "DELETE"
-  folder_deletion_protection                  = false
+  project_deletion_policy                     = var.project_deletion_policy
+  folder_deletion_protection                  = var.folder_deletion_protection
 
 }
 
@@ -286,7 +300,6 @@ resource "null_resource" "copy_image" {
 }
 
 ```
-
 
 ### Add Variables
 
@@ -331,6 +344,12 @@ variable "cloud_run_private_service_connect_ip" {
   description = "IP address for the Private Service Connect endpoint."
   type        = string
   default     = "10.3.0.5"
+}
+
+variable "cloud_run_kms_prevent_destroy" {
+  description = "Set the prevent_destroy lifecycle attribute on KMS keys."
+  type        = bool
+  default     = true
 }
 ```
 
@@ -402,7 +421,7 @@ output "serverless_artifact_registry_repository_name" {
 
 output "serverless_cloud_run_sa" {
   description = "The email address of the Service Account to be used by Cloud Run."
-  value       = var.enable_cloud_run ? module.serverless_project[0].sa : null
+  value       = var.enable_cloud_run ? module.cloud_run_harness[0].service_account_email[module.serverless_project[0].project_id] : null
 }
 ```
 
@@ -492,6 +511,7 @@ Update the call to the base env module in the file `gcp-projects/business_unit_1
   cloud_run_vpc_name                   = "vpc-secure-cloud-run-prod"
   cloud_run_subnet_ip                  = "10.0.0.0/28"
   cloud_run_private_service_connect_ip = "10.3.0.5"
+  cloud_run_kms_prevent_destroy        = false # set to true in a real production deployment
 ```
 
 Do the same change for the other environments `nonproduction`:
@@ -501,6 +521,7 @@ Do the same change for the other environments `nonproduction`:
   cloud_run_vpc_name                   = "vpc-secure-cloud-run-nonprod"
   cloud_run_subnet_ip                  = "10.0.0.16/28"
   cloud_run_private_service_connect_ip = "10.3.1.5"
+  cloud_run_kms_prevent_destroy        = false
 ```
 
 And `development`:
@@ -510,6 +531,7 @@ And `development`:
   cloud_run_vpc_name                   = "vpc-secure-cloud-run-dev"
   cloud_run_subnet_ip                  = "10.0.0.32/28"
   cloud_run_private_service_connect_ip = "10.3.2.5"
+  cloud_run_kms_prevent_destroy        = false
 ```
 
 ### Commit code and push to repository
@@ -524,7 +546,9 @@ git commit -m "add secure Cloud Run harness creation"
 git push
 ```
 
-***Note:*** Wait for the the build pipeline for 4-projects to finish before continuing with the deployment.
+***Note 1:*** Wait for the the build pipeline for 4-projects to finish before continuing with the deployment.
+
+***Note 2:*** After the deployment, follow the instruction in the section [Network Connectivity Center (NCC) post-deployment configuration](https://github.com/terraform-google-modules/terraform-example-foundation/blob/main/4-projects/README.md#network-connectivity-center-ncc-post-deployment-configuration) of the `4-projects` step of the Terraform Example Foundation to accept the new project in the [Network Connectivity Center](https://docs.cloud.google.com/network-connectivity/docs/concepts?hl=en) Hub.
 
 ## 1-org Deployment
 
@@ -649,26 +673,23 @@ module "secure_cloud_run" {
   version = "~> 0.37"
   count   = var.enable_cloud_run ? 1 : 0
 
-  location                                = var.region
-  region                                  = var.region
-  serverless_project_id                   = var.serverless_project_id
-  vpc_project_id                          = var.serverless_network_project_id
-  kms_project_id                          = var.serverless_security_project_id
-  key_name                                = "key-secure-cloud-run"
-  keyring_name                            = "krg-secure-cloud-run"
-  service_name                            = "srv-secure-cloud-run"
-  image                                   = "${var.region}-docker.pkg.dev/${var.serverless_security_project_id}/${var.serverless_artifact_registry_repository_name}/hello:latest"
-  cloud_run_sa                            = var.cloud_run_sa
-  connector_name                          = "con-secure-cloud-run"
-  subnet_name                             = var.serverless_service_subnet
-  create_subnet                           = false
-  shared_vpc_name                         = var.serverless_network_name
-  ip_cidr_range                           = var.ip_cidr_range
-  enable_org_policies                     = false
-  prevent_destroy                         = false
-  artifact_registry_repository_location   = var.region
-  artifact_registry_repository_project_id = var.serverless_security_project_id
-  artifact_registry_repository_name       = var.serverless_artifact_registry_repository_name
+  location              = var.region
+  region                = var.region
+  serverless_project_id = var.serverless_project_id
+  vpc_project_id        = var.serverless_network_project_id
+  kms_project_id        = var.serverless_security_project_id
+  key_name              = "key-secure-cloud-run"
+  keyring_name          = "krg-secure-cloud-run"
+  service_name          = "srv-secure-cloud-run"
+  image                 = "${var.region}-docker.pkg.dev/${var.serverless_security_project_id}/${var.serverless_artifact_registry_repository_name}/hello:latest"
+  cloud_run_sa          = var.cloud_run_sa
+  connector_name        = "con-secure-cloud-run"
+  subnet_name           = var.serverless_service_subnet
+  create_subnet         = false
+  shared_vpc_name       = var.serverless_network_name
+  ip_cidr_range         = var.ip_cidr_range
+  enable_org_policies   = false
+  prevent_destroy       = var.cloud_run_kms_prevent_destroy
   env_vars = [
     {
       name  = "TEST",
@@ -743,6 +764,12 @@ variable "cloud_run_sa" {
   description = "The email address of the Service Account to be used by Cloud Run."
   type        = string
   default     = ""
+}
+
+variable "cloud_run_kms_prevent_destroy" {
+  description = "Set the prevent_destroy lifecycle attribute on KMS keys."
+  type        = bool
+  default     = true
 }
 
 variable "serverless_service_subnet" {
@@ -821,20 +848,11 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 3.61, < 9"
+      version = ">= 6, < 9"
     }
     google-beta = {
       source  = "hashicorp/google-beta"
-      version = ">= 3.61, < 9"
-    }
-    null = {
-      source  = "hashicorp/null"
-      version = "~> 3.0"
-    }
-
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.1"
+      version = ">= 6, < 9"
     }
   }
 }
@@ -872,10 +890,11 @@ module "secure_cloud_run" {
   serverless_security_project_id               = local.serverless_security_project_id
   serverless_artifact_registry_repository_name = local.serverless_artifact_registry_repository_name
   cloud_run_sa                                 = local.serverless_cloud_run_sa
+  cloud_run_kms_prevent_destroy                = false # set to true in a real production deployment
   serverless_service_subnet                    = local.serverless_service_subnet
   serverless_network_name                      = local.serverless_network_name
   ip_cidr_range                                = local.serverless_service_subnet_ip
-  serverless_domains                           = ["example.com"]
+  serverless_domains                           = ["example.com"] # Replace with a real domain before deployment. Each environment must have a different domain
 }
 ```
 
