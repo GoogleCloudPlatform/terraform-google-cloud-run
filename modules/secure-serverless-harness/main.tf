@@ -15,7 +15,7 @@
  */
 
 locals {
-  raw_serverless_folder_id = trimspace(coalesce(var.serverless_folder_config.folder_id, ""))
+  raw_serverless_folder_id = try(trimspace(var.serverless_folder_config.folder_id), "")
   effective_serverless_folder_id = var.serverless_folder_config.create ? google_folder.fld_serverless[0].name : (
     local.raw_serverless_folder_id != "" ? "folders/${trimprefix(local.raw_serverless_folder_id, "folders/")}" : ""
   )
