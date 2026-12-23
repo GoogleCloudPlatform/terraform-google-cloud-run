@@ -53,12 +53,12 @@ variable "network_project_name" {
 
 variable "network_project_config" {
   description = <<-EOT
-    Configuration for the network project. If 'use_shared_vpc' is true and 'create_project' is false, 'project_id' is required. If 'use_shared_vpc' is false, nothing is required.
+    Configuration for the network project. If 'use_shared_vpc' is true and 'create' is false, 'project_id' is required. If 'use_shared_vpc' is false, nothing is required.
 
-    When 'create_project' is false, the module still creates a new VPC, subnet, fixed-name firewall rules, PSC resources, and attaches the serverless projects as Shared VPC service projects (when 'use_shared_vpc' is true). The existing project should therefore be a dedicated/empty project or have no conflicting resource names.
+    When 'create' is false, the module still creates a new VPC, subnet, fixed-name firewall rules, PSC resources, and attaches the serverless projects as Shared VPC service projects (when 'use_shared_vpc' is true). The existing project should therefore be a dedicated/empty project or have no conflicting resource names.
 
-    - `enable_shared_vpc_host`: (Optional) Whether to manage Shared VPC host mode on the network project when 'use_shared_vpc' is true. Always true when 'create_project' is true; defaults to false when 'create_project' is false to avoid disabling Shared VPC host mode on a pre-existing host project during destroy. Set to true only if reusing an existing project that is not yet a Shared VPC host.
-    - `create_dns_policy`: (Optional) Whether to create the 'dns-default-policy' Cloud DNS policy in the network project. Defaults to true. Set to false when 'create_project' is false if a policy with that name already exists.
+    - `enable_shared_vpc_host`: (Optional) Whether to manage Shared VPC host mode on the network project when 'use_shared_vpc' is true. Always true when 'create' is true; defaults to false when 'create' is false to avoid disabling Shared VPC host mode on a pre-existing host project during destroy. Set to true only if reusing an existing project that is not yet a Shared VPC host.
+    - `create_dns_policy`: (Optional) Whether to create the 'dns-default-policy' Cloud DNS policy in the network project. Defaults to true. Set to false when 'create' is false if a policy with that name already exists.
   EOT
   type = object({
     create                 = optional(bool, true)
