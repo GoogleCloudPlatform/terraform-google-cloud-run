@@ -7,6 +7,13 @@ The format is based on
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.37.0](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.36.0...v0.37.0) (2026-12-23)
+
+
+### Features
+
+* update harness code to accept existing resources and add instructions to deploy in Terraform Example Foundation  V.8 ([#507](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/issues/507)) ([c35f76c](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/commit/c35f76cb9824101c8bd8cc023c1e2466543abc15))
+
 ## [0.36.0](https://github.com/GoogleCloudPlatform/terraform-google-cloud-run/compare/v0.35.1...v0.36.0) (2026-12-08)
 
 
