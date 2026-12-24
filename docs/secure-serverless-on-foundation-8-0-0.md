@@ -200,6 +200,7 @@ module "security_project" {
   sa_roles = {
     "${var.business_code}-example-app" = [
       "roles/cloudkms.admin",
+      "roles/artifactregistry.reader",
       "roles/resourcemanager.projectIamAdmin", # Only needed if setting optional "groups' variable
     ]
   }
